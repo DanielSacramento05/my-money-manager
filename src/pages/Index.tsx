@@ -1,16 +1,84 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from "react";
+import type { TabType } from "@/types/finance";
+import { useFinanceData } from "@/hooks/useFinanceData";
+import Dashboard from "@/components/Dashboard";
+import SubscriptionsPanel from "@/components/SubscriptionsPanel";
+import CreditsPanel from "@/components/CreditsPanel";
+import SavingsPanel from "@/components/SavingsPanel";
+import TransactionsPanel from "@/components/TransactionsPanel";
+import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight } from "lucide-react";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "transactions", label: "Transações", icon: ArrowLeftRight },
+  { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
+  { id: "credits", label: "Créditos", icon: CreditCard },
+  { id: "savings", label: "Poupanças", icon: PiggyBank },
+];
+
+export default function Index() {
+  const [activeTab, setActiveTab] = useState<TabType>("dashboard");
+  const data = useFinanceData();
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0">
+        <div className="p-5">
+          <h2 className="text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
+        </div>
+        <nav className="flex md:flex-col overflow-x-auto md:overflow-x-visible px-2 pb-2 md:px-3 md:pb-6 gap-1">
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                activeTab === id
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Content */}
+      <main className="flex-1 p-6 md:p-8 max-w-4xl">
+        {activeTab === "dashboard" && (
+          <Dashboard
+            totalIncome={data.totalIncome}
+            totalExpenses={data.totalExpenses}
+            monthlySubscriptionsCost={data.monthlySubscriptionsCost}
+            totalCreditsMonthly={data.totalCreditsMonthly}
+            totalSavings={data.totalSavings}
+          />
+        )}
+        {activeTab === "subscriptions" && (
+          <SubscriptionsPanel
+            subscriptions={data.subscriptions}
+            onAdd={data.addSubscription}
+            onRemove={data.removeSubscription}
+            onToggle={data.toggleSubscription}
+          />
+        )}
+        {activeTab === "credits" && (
+          <CreditsPanel credits={data.credits} onAdd={data.addCredit} onRemove={data.removeCredit} />
+        )}
+        {activeTab === "savings" && (
+          <SavingsPanel
+            savings={data.savings}
+            onAdd={data.addSavings}
+            onRemove={data.removeSavings}
+            onUpdateBalance={data.updateSavingsBalance}
+          />
+        )}
+        {activeTab === "transactions" && (
+          <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onRemove={data.removeTransaction} />
+        )}
+      </main>
     </div>
   );
-};
-
-const Index = PlaceholderIndex;
-
-export default Index;
+}
