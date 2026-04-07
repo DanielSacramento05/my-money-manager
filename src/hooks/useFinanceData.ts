@@ -1,79 +1,78 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Subscription, Credit, SavingsAccount, Transaction } from "@/types/finance";
-
-function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const stored = localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveToStorage<T>(key: string, data: T) {
-  localStorage.setItem(key, JSON.stringify(data));
-}
+import { api } from "@/lib/api";
 
 export function useFinanceData() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(() =>
-    loadFromStorage("finance_subscriptions", [])
-  );
-  const [credits, setCredits] = useState<Credit[]>(() =>
-    loadFromStorage("finance_credits", [])
-  );
-  const [savings, setSavings] = useState<SavingsAccount[]>(() =>
-    loadFromStorage("finance_savings", [])
-  );
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    loadFromStorage("finance_transactions", [])
-  );
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [credits, setCredits] = useState<Credit[]>([]);
+  const [savings, setSavings] = useState<SavingsAccount[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => saveToStorage("finance_subscriptions", subscriptions), [subscriptions]);
-  useEffect(() => saveToStorage("finance_credits", credits), [credits]);
-  useEffect(() => saveToStorage("finance_savings", savings), [savings]);
-  useEffect(() => saveToStorage("finance_transactions", transactions), [transactions]);
-
-  const addSubscription = useCallback((sub: Omit<Subscription, "id">) => {
-    setSubscriptions((prev) => [...prev, { ...sub, id: crypto.randomUUID() }]);
+  useEffect(() => {
+    Promise.all([
+      api.subscriptions.list(),
+      api.credits.list(),
+      api.savings.list(),
+      api.transactions.list(),
+    ])
+      .then(([subs, creds, savs, txs]) => {
+        setSubscriptions(subs);
+        setCredits(creds);
+        setSavings(savs);
+        setTransactions(txs);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
-  const removeSubscription = useCallback((id: string) => {
+  const addSubscription = useCallback(async (sub: Omit<Subscription, "id">) => {
+    const created = await api.subscriptions.create(sub);
+    setSubscriptions((prev) => [...prev, created]);
+  }, []);
+
+  const removeSubscription = useCallback(async (id: string) => {
+    await api.subscriptions.remove(id);
     setSubscriptions((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  const toggleSubscription = useCallback((id: string) => {
-    setSubscriptions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, active: !s.active } : s))
-    );
+  const toggleSubscription = useCallback(async (id: string) => {
+    const updated = await api.subscriptions.toggle(id);
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? updated : s)));
   }, []);
 
-  const addCredit = useCallback((credit: Omit<Credit, "id">) => {
-    setCredits((prev) => [...prev, { ...credit, id: crypto.randomUUID() }]);
+  const addCredit = useCallback(async (credit: Omit<Credit, "id">) => {
+    const created = await api.credits.create(credit);
+    setCredits((prev) => [...prev, created]);
   }, []);
 
-  const removeCredit = useCallback((id: string) => {
+  const removeCredit = useCallback(async (id: string) => {
+    await api.credits.remove(id);
     setCredits((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
-  const addSavings = useCallback((account: Omit<SavingsAccount, "id">) => {
-    setSavings((prev) => [...prev, { ...account, id: crypto.randomUUID() }]);
+  const addSavings = useCallback(async (account: Omit<SavingsAccount, "id">) => {
+    const created = await api.savings.create(account);
+    setSavings((prev) => [...prev, created]);
   }, []);
 
-  const removeSavings = useCallback((id: string) => {
+  const removeSavings = useCallback(async (id: string) => {
+    await api.savings.remove(id);
     setSavings((prev) => prev.filter((s) => s.id !== id));
   }, []);
 
-  const updateSavingsBalance = useCallback((id: string, amount: number) => {
-    setSavings((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, balance: s.balance + amount } : s))
-    );
+  const updateSavingsBalance = useCallback(async (id: string, amount: number) => {
+    const updated = await api.savings.updateBalance(id, amount);
+    setSavings((prev) => prev.map((s) => (s.id === id ? updated : s)));
   }, []);
 
-  const addTransaction = useCallback((tx: Omit<Transaction, "id">) => {
-    setTransactions((prev) => [{ ...tx, id: crypto.randomUUID() }, ...prev]);
+  const addTransaction = useCallback(async (tx: Omit<Transaction, "id">) => {
+    const created = await api.transactions.create(tx);
+    setTransactions((prev) => [created, ...prev]);
   }, []);
 
-  const removeTransaction = useCallback((id: string) => {
+  const removeTransaction = useCallback(async (id: string) => {
+    await api.transactions.remove(id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -94,6 +93,7 @@ export function useFinanceData() {
   const totalSavings = savings.reduce((sum, s) => sum + s.balance, 0);
 
   return {
+    loading,
     subscriptions, addSubscription, removeSubscription, toggleSubscription,
     credits, addCredit, removeCredit,
     savings, addSavings, removeSavings, updateSavingsBalance,

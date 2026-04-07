@@ -1,0 +1,37 @@
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (res.status === 204) return undefined as T;
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  return res.json();
+}
+
+export const api = {
+  subscriptions: {
+    list: () => request<any[]>("/subscriptions"),
+    create: (data: any) => request<any>("/subscriptions", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/subscriptions/${id}`, { method: "DELETE" }),
+    toggle: (id: string) => request<any>(`/subscriptions/${id}/toggle`, { method: "PATCH" }),
+  },
+  credits: {
+    list: () => request<any[]>("/credits"),
+    create: (data: any) => request<any>("/credits", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/credits/${id}`, { method: "DELETE" }),
+  },
+  savings: {
+    list: () => request<any[]>("/savings"),
+    create: (data: any) => request<any>("/savings", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/savings/${id}`, { method: "DELETE" }),
+    updateBalance: (id: string, amount: number) =>
+      request<any>(`/savings/${id}/balance`, { method: "PATCH", body: JSON.stringify({ amount }) }),
+  },
+  transactions: {
+    list: () => request<any[]>("/transactions"),
+    create: (data: any) => request<any>("/transactions", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/transactions/${id}`, { method: "DELETE" }),
+  },
+};
