@@ -45,7 +45,7 @@ export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onT
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input placeholder="Nome (ex: Netflix)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <Input placeholder="Valor (€)" type="number" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as "monthly" | "yearly" })}>
+              <Select value={form.frequency} onValueChange={(v: string) => setForm({ ...form, frequency: v as "monthly" | "yearly" })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="monthly">Mensal</SelectItem>
