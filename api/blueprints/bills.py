@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
-from models import db, Bill, BillPayment
+from models import db, Bill, BillPayment, BillTopup
+from datetime import date
 
 bp = Blueprint("bills", __name__, url_prefix="/api/bills")
 
@@ -41,7 +42,27 @@ def topup(item_id):
     item = Bill.query.get_or_404(item_id)
     data = request.get_json()
     amount = data["amount"]
+    topup_date = data.get("date", date.today().isoformat())
     item.balance = (item.balance or 0) + amount
+    topup_record = BillTopup(bill_id=item_id, amount=amount, date=topup_date)
+    db.session.add(topup_record)
+    db.session.commit()
+    return jsonify(item.to_dict()), 200
+
+
+@bp.route("/<item_id>/topups", methods=["GET"])
+def list_topups(item_id):
+    Bill.query.get_or_404(item_id)
+    topups = BillTopup.query.filter_by(bill_id=item_id).order_by(BillTopup.date.desc()).all()
+    return jsonify([t.to_dict() for t in topups])
+
+
+@bp.route("/<item_id>/topups/<topup_id>", methods=["DELETE"])
+def delete_topup(item_id, topup_id):
+    topup_record = BillTopup.query.filter_by(id=topup_id, bill_id=item_id).first_or_404()
+    item = Bill.query.get_or_404(item_id)
+    item.balance = (item.balance or 0) - topup_record.amount
+    db.session.delete(topup_record)
     db.session.commit()
     return jsonify(item.to_dict()), 200
 
