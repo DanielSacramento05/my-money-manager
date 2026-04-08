@@ -45,20 +45,21 @@ interface Props {
 export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "bimonthly" | "yearly", annualAmount: "" });
+  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "bimonthly" | "yearly", annualAmount: "", paymentMonth: "" });
   const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
   const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.paymentDay) return;
-    if (form.frequency === "yearly" && !form.annualAmount) return;
+    if (form.frequency === "yearly" && (!form.annualAmount || !form.paymentMonth)) return;
     onAdd({
       ...form,
       paymentDay: parseInt(form.paymentDay),
       annualAmount: form.frequency === "yearly" ? parseFloat(form.annualAmount) : undefined,
+      paymentMonth: form.frequency === "yearly" ? parseInt(form.paymentMonth) : undefined,
     });
-    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", annualAmount: "" as string });
+    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", annualAmount: "", paymentMonth: "" });
     setOpenAdd(false);
   };
 
@@ -117,7 +118,19 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                 </SelectContent>
               </Select>
               {form.frequency === "yearly" && (
-                <Input placeholder="Valor anual (€)" type="number" step="0.01" value={form.annualAmount} onChange={(e) => setForm({ ...form, annualAmount: e.target.value })} />
+                <>
+                  <Input placeholder="Valor anual (€)" type="number" step="0.01" value={form.annualAmount} onChange={(e) => setForm({ ...form, annualAmount: e.target.value })} />
+                  <Select value={form.paymentMonth} onValueChange={(v) => setForm({ ...form, paymentMonth: v })}>
+                    <SelectTrigger><SelectValue placeholder="Mês de pagamento" /></SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 12 }, (_, i) => {
+                        const date = new Date(2024, i);
+                        const label = date.toLocaleDateString("pt-PT", { month: "long" });
+                        return <SelectItem key={i + 1} value={String(i + 1)} className="capitalize">{label}</SelectItem>;
+                      })}
+                    </SelectContent>
+                  </Select>
+                </>
               )}
               <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: e.target.value })} />
               <Button type="submit" className="w-full">Guardar</Button>
@@ -177,7 +190,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                               <p className="text-sm text-muted-foreground">
                                 Dia {bill.paymentDay}
                                 {bill.frequency === "yearly" && bill.annualAmount && (
-                                  <> · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
+                                  <> · {(() => { const d = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1) : null; return d ? <span className="capitalize">{d.toLocaleDateString("pt-PT", { month: "long" })}</span> : null; })()} · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
                                 )}
                                 {bill.frequency === "bimonthly" && lastPayment && (
                                   <> · Bimensal</>

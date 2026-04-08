@@ -35,6 +35,7 @@ export interface Bill {
   frequency: "monthly" | "bimonthly" | "yearly";
   annualAmount?: number;
   monthlyEquivalent?: number;
+  paymentMonth?: number;
   payments: BillPayment[];
 }
 
