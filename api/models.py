@@ -133,6 +133,22 @@ class BillPayment(db.Model):
         }
 
 
+class BillTopup(db.Model):
+    __tablename__ = "bill_topups"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    bill_id = db.Column(db.String(36), db.ForeignKey("bills.id"), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    date = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "billId": self.bill_id,
+            "amount": self.amount,
+            "date": self.date,
+        }
+
+
 class Transaction(db.Model):
     __tablename__ = "transactions"
     id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
