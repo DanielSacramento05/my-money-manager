@@ -118,7 +118,7 @@ export default function BillsCharts({ bills }: Props) {
   const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Category distribution */}
       <Card>
         <CardContent className="p-5">
@@ -176,7 +176,7 @@ export default function BillsCharts({ bills }: Props) {
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
               Evolução Mensal
             </h3>
-            <ChartContainer config={barConfig} className="aspect-[4/3] max-h-[220px]">
+            <ChartContainer config={barConfig} className="aspect-[4/3] max-h-[300px]">
               <BarChart data={barData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
