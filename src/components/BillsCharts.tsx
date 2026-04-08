@@ -115,47 +115,17 @@ export default function BillsCharts({ bills }: Props) {
     activeCats.map((cat) => [cat, { label: CATEGORY_LABELS[cat], color: CATEGORY_COLORS[cat] }])
   );
 
-  // 3. Frequency breakdown
-  const freqLabels: Record<string, string> = {
-    weekly: "Semanal",
-    monthly: "Mensal",
-    bimonthly: "Bimensal",
-    yearly: "Anual",
-  };
-  const freqColors: Record<string, string> = {
-    weekly: "hsl(158, 64%, 40%)",
-    monthly: "hsl(200, 70%, 50%)",
-    bimonthly: "hsl(258, 60%, 55%)",
-    yearly: "hsl(45, 90%, 50%)",
-  };
-  const freqTotals = bills.reduce((acc, bill) => {
-    acc[bill.frequency] = (acc[bill.frequency] || 0) + getMonthlyEquivalent(bill);
-    return acc;
-  }, {} as Record<string, number>);
-
-  const freqData = Object.entries(freqTotals)
-    .filter(([, v]) => v > 0)
-    .map(([key, value]) => ({
-      name: freqLabels[key] || key,
-      value: Math.round(value * 100) / 100,
-      fill: freqColors[key] || "hsl(var(--muted))",
-    }));
-
-  const freqConfig = Object.fromEntries(
-    freqData.map((d) => [d.name, { label: d.name, color: d.fill }])
-  );
-
   const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Category distribution */}
       <Card>
         <CardContent className="p-5">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
             Distribuição por Categoria
           </h3>
-          <ChartContainer config={pieConfig} className="aspect-square max-h-[220px] mx-auto">
+          <ChartContainer config={pieConfig} className="aspect-square max-h-[300px] mx-auto">
             <PieChart>
               <Pie
                 data={pieData}
@@ -163,8 +133,8 @@ export default function BillsCharts({ bills }: Props) {
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={50}
-                outerRadius={80}
+                innerRadius={65}
+                outerRadius={110}
                 strokeWidth={2}
                 stroke="hsl(var(--card))"
               >
@@ -199,53 +169,6 @@ export default function BillsCharts({ bills }: Props) {
         </CardContent>
       </Card>
 
-      {/* Frequency breakdown */}
-      {freqData.length > 1 && (
-        <Card>
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Por Frequência
-            </h3>
-            <ChartContainer config={freqConfig} className="aspect-[4/3] max-h-[180px] mx-auto">
-              <PieChart>
-                <Pie
-                  data={freqData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={65}
-                  strokeWidth={2}
-                  stroke="hsl(var(--card))"
-                >
-                  {freqData.map((entry, i) => (
-                    <Cell key={i} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value) => fmt(value as number)}
-                    />
-                  }
-                />
-              </PieChart>
-            </ChartContainer>
-            <div className="mt-3 space-y-1.5">
-              {freqData.map((d) => (
-                <div key={d.name} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: d.fill }} />
-                    <span className="text-muted-foreground">{d.name}</span>
-                  </div>
-                  <span className="font-medium">{fmt(d.value)}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Monthly evolution bar chart */}
       {barData.length > 0 && (
         <Card>
@@ -253,7 +176,7 @@ export default function BillsCharts({ bills }: Props) {
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
               Evolução Mensal
             </h3>
-            <ChartContainer config={barConfig} className="aspect-[4/3] max-h-[220px]">
+            <ChartContainer config={barConfig} className="aspect-[4/3] max-h-[300px]">
               <BarChart data={barData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
