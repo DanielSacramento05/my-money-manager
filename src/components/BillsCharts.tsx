@@ -169,53 +169,6 @@ export default function BillsCharts({ bills }: Props) {
         </CardContent>
       </Card>
 
-      {/* Frequency breakdown */}
-      {freqData.length > 1 && (
-        <Card>
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Por Frequência
-            </h3>
-            <ChartContainer config={freqConfig} className="aspect-[4/3] max-h-[180px] mx-auto">
-              <PieChart>
-                <Pie
-                  data={freqData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={65}
-                  strokeWidth={2}
-                  stroke="hsl(var(--card))"
-                >
-                  {freqData.map((entry, i) => (
-                    <Cell key={i} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value) => fmt(value as number)}
-                    />
-                  }
-                />
-              </PieChart>
-            </ChartContainer>
-            <div className="mt-3 space-y-1.5">
-              {freqData.map((d) => (
-                <div key={d.name} className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: d.fill }} />
-                    <span className="text-muted-foreground">{d.name}</span>
-                  </div>
-                  <span className="font-medium">{fmt(d.value)}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Monthly evolution bar chart */}
       {barData.length > 0 && (
         <Card>
