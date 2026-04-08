@@ -45,15 +45,20 @@ interface Props {
 export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "" });
+  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "yearly", annualAmount: "" });
   const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
   const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.paymentDay) return;
-    onAdd({ ...form, paymentDay: parseInt(form.paymentDay) });
-    setForm({ name: "", category: "agua", paymentDay: "" });
+    if (form.frequency === "yearly" && !form.annualAmount) return;
+    onAdd({
+      ...form,
+      paymentDay: parseInt(form.paymentDay),
+      annualAmount: form.frequency === "yearly" ? parseFloat(form.annualAmount) : undefined,
+    });
+    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", annualAmount: "" });
     setOpenAdd(false);
   };
 
