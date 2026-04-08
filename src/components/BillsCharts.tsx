@@ -38,9 +38,26 @@ function getMonthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+interface ChartData {
+  currentTotal: number;
+  avgMonthly: number;
+  monthChange: number;
+  categoryBars: { category: string; label: string; current: number; avg: number; change: number; color: string }[];
+  maxCategoryValue: number;
+  stackedData: Record<string, any>[];
+  activeCats: string[];
+  chartConfig: Record<string, any>;
+  heatmapData: { category: string; label: string; values: number[] }[];
+  sortedMonths: string[];
+  heatMonthLabels: string[];
+  heatMin: number;
+  heatMax: number;
+  heatColor: (value: number) => string;
+}
+
 interface Props { bills: Bill[] }
 
-export default function BillsCharts({ bills }: Props) {
+export function useBillsChartData(bills: Bill[]): ChartData | null {
   const activeCats = [...new Set(bills.map((b) => b.category))];
   const now = new Date();
   const currentMonthKey = getMonthKey(now);
@@ -171,190 +188,218 @@ export default function BillsCharts({ bills }: Props) {
   });
   if (bills.length === 0) return null;
 
-  return (
-    <div className="space-y-5">
-      {/* TOP: Summary cards */}
-      <div className="grid grid-cols-3 gap-3">
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-xs text-muted-foreground uppercase font-medium">Mês Atual</p>
-            <p className="text-xl font-bold font-display mt-1">{fmt(currentTotal)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-xs text-muted-foreground uppercase font-medium">Média Mensal</p>
-            <p className="text-xl font-bold font-display mt-1">{fmt(avgMonthly)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-xs text-muted-foreground uppercase font-medium">vs Mês Anterior</p>
-            <div className="flex items-center justify-center gap-1 mt-1">
-              {monthChange > 0 ? (
-                <TrendingUp className="h-4 w-4 text-destructive" />
-              ) : monthChange < 0 ? (
-                <TrendingDown className="h-4 w-4 text-success" />
-              ) : (
-                <Minus className="h-4 w-4 text-muted-foreground" />
-              )}
-              <span className={`text-xl font-bold font-display ${
-                monthChange > 0 ? "text-destructive" : monthChange < 0 ? "text-success" : ""
-              }`}>
-                {pct(monthChange)}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+  const chartData: ChartData = {
+    currentTotal, avgMonthly, monthChange, categoryBars, maxCategoryValue,
+    stackedData, activeCats, chartConfig, heatmapData, sortedMonths,
+    heatMonthLabels, heatMin, heatMax, heatColor,
+  };
 
-      {/* Horizontal bars by category */}
+  return chartData;
+}
+
+export function BillsSummaryCards({ data }: { data: ChartData }) {
+  return (
+    <div className="grid grid-cols-3 gap-3">
       <Card>
-        <CardContent className="p-5">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-            Custo por Categoria
-          </h3>
-          <div className="space-y-3">
-            {categoryBars.map((cat) => (
-              <div key={cat.category} className="space-y-1">
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                    <span className="font-medium">{cat.label}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-semibold">{fmt(cat.current)}</span>
-                    <span className="text-xs text-muted-foreground">média {fmt(cat.avg)}</span>
-                    <span className={`text-xs font-medium flex items-center gap-0.5 ${
-                      cat.change > 0 ? "text-destructive" : cat.change < 0 ? "text-success" : "text-muted-foreground"
-                    }`}>
-                      {cat.change > 0 ? <ArrowUp className="h-3 w-3" /> : cat.change < 0 ? <ArrowDown className="h-3 w-3" /> : null}
-                      {Math.abs(cat.change)}%
-                    </span>
-                  </div>
-                </div>
-                <div className="relative h-3 rounded-full bg-muted overflow-hidden">
-                  {/* Average marker */}
-                  <div
-                    className="absolute top-0 h-full w-0.5 bg-foreground/30 z-10"
-                    style={{ left: `${(cat.avg / maxCategoryValue) * 100}%` }}
-                  />
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${(cat.current / maxCategoryValue) * 100}%`,
-                      backgroundColor: cat.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+        <CardContent className="p-4 text-center">
+          <p className="text-xs text-muted-foreground uppercase font-medium">Mês Atual</p>
+          <p className="text-xl font-bold font-display mt-1">{fmt(data.currentTotal)}</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-4 text-center">
+          <p className="text-xs text-muted-foreground uppercase font-medium">Média Mensal</p>
+          <p className="text-xl font-bold font-display mt-1">{fmt(data.avgMonthly)}</p>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-4 text-center">
+          <p className="text-xs text-muted-foreground uppercase font-medium">vs Mês Anterior</p>
+          <div className="flex items-center justify-center gap-1 mt-1">
+            {data.monthChange > 0 ? (
+              <TrendingUp className="h-4 w-4 text-destructive" />
+            ) : data.monthChange < 0 ? (
+              <TrendingDown className="h-4 w-4 text-success" />
+            ) : (
+              <Minus className="h-4 w-4 text-muted-foreground" />
+            )}
+            <span className={`text-xl font-bold font-display ${
+              data.monthChange > 0 ? "text-destructive" : data.monthChange < 0 ? "text-success" : ""
+            }`}>
+              {pct(data.monthChange)}
+            </span>
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
 
-      {/* Stacked bar chart with total line */}
-      {stackedData.length > 0 && (
-        <Card>
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Evolução Mensal
-            </h3>
-            <ChartContainer config={{ ...chartConfig, total: { label: "Total", color: "hsl(var(--foreground))" } }} className="aspect-[3/2] max-h-[320px]">
-              <ComposedChart data={stackedData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value, name) => {
-                        const label = name === "total" ? "Total" : (CATEGORY_LABELS[name as string] || name);
-                        return (
-                          <span className="flex items-center justify-between gap-4">
-                            <span>{label as string}</span>
-                            <span className="font-mono font-medium">{fmt(value as number)}</span>
-                          </span>
-                        );
-                      }}
-                    />
-                  }
+export function BillsCategoryBars({ data }: { data: ChartData }) {
+  return (
+    <Card className="h-full">
+      <CardContent className="p-5">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+          Custo por Categoria
+        </h3>
+        <div className="space-y-3">
+          {data.categoryBars.map((cat) => (
+            <div key={cat.category} className="space-y-1">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                  <span className="font-medium">{cat.label}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-semibold">{fmt(cat.current)}</span>
+                  <span className="text-xs text-muted-foreground">média {fmt(cat.avg)}</span>
+                  <span className={`text-xs font-medium flex items-center gap-0.5 ${
+                    cat.change > 0 ? "text-destructive" : cat.change < 0 ? "text-success" : "text-muted-foreground"
+                  }`}>
+                    {cat.change > 0 ? <ArrowUp className="h-3 w-3" /> : cat.change < 0 ? <ArrowDown className="h-3 w-3" /> : null}
+                    {Math.abs(cat.change)}%
+                  </span>
+                </div>
+              </div>
+              <div className="relative h-3 rounded-full bg-muted overflow-hidden">
+                <div
+                  className="absolute top-0 h-full w-0.5 bg-foreground/30 z-10"
+                  style={{ left: `${(cat.avg / data.maxCategoryValue) * 100}%` }}
                 />
-                <Legend
-                  formatter={(value) => CATEGORY_LABELS[value] || (value === "total" ? "Total" : value)}
-                  iconSize={10}
-                  wrapperStyle={{ fontSize: "12px" }}
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${(cat.current / data.maxCategoryValue) * 100}%`,
+                    backgroundColor: cat.color,
+                  }}
                 />
-                {activeCats.map((cat, i) => (
-                  <Bar
-                    key={cat}
-                    dataKey={cat}
-                    name={cat}
-                    stackId="a"
-                    fill={CATEGORY_COLORS[cat]}
-                    radius={i === activeCats.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
-                  />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function BillsEvolutionChart({ data }: { data: ChartData }) {
+  if (data.stackedData.length === 0) return null;
+  return (
+    <Card className="h-full">
+      <CardContent className="p-5">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+          Evolução Mensal
+        </h3>
+        <ChartContainer config={{ ...data.chartConfig, total: { label: "Total", color: "hsl(var(--foreground))" } }} className="aspect-[3/2] max-h-[320px]">
+          <ComposedChart data={data.stackedData}>
+            <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+            <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+            <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  formatter={(value, name) => {
+                    const label = name === "total" ? "Total" : (CATEGORY_LABELS[name as string] || name);
+                    return (
+                      <span className="flex items-center justify-between gap-4">
+                        <span>{label as string}</span>
+                        <span className="font-mono font-medium">{fmt(value as number)}</span>
+                      </span>
+                    );
+                  }}
+                />
+              }
+            />
+            <Legend
+              formatter={(value) => CATEGORY_LABELS[value] || (value === "total" ? "Total" : value)}
+              iconSize={10}
+              wrapperStyle={{ fontSize: "12px" }}
+            />
+            {data.activeCats.map((cat, i) => (
+              <Bar
+                key={cat}
+                dataKey={cat}
+                name={cat}
+                stackId="a"
+                fill={CATEGORY_COLORS[cat]}
+                radius={i === data.activeCats.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
+              />
+            ))}
+            <Line
+              type="monotone"
+              dataKey="total"
+              name="total"
+              stroke="hsl(var(--foreground))"
+              strokeWidth={2}
+              dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }}
+            />
+          </ComposedChart>
+        </ChartContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function BillsHeatmap({ data }: { data: ChartData }) {
+  if (data.sortedMonths.length <= 1 || data.heatmapData.length === 0) return null;
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+          Mapa de Calor
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr>
+                <th className="text-left py-1.5 pr-3 font-medium text-muted-foreground">Categoria</th>
+                {data.heatMonthLabels.map((m, i) => (
+                  <th key={i} className="text-center py-1.5 px-1 font-medium text-muted-foreground capitalize">{m}</th>
                 ))}
-                <Line
-                  type="monotone"
-                  dataKey="total"
-                  name="total"
-                  stroke="hsl(var(--foreground))"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }}
-                />
-              </ComposedChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-      )}
-
-
-      {/* Heatmap */}
-      {sortedMonths.length > 1 && heatmapData.length > 0 && (
-        <Card>
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Mapa de Calor
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr>
-                    <th className="text-left py-1.5 pr-3 font-medium text-muted-foreground">Categoria</th>
-                    {heatMonthLabels.map((m, i) => (
-                      <th key={i} className="text-center py-1.5 px-1 font-medium text-muted-foreground capitalize">{m}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {heatmapData.map((row) => (
-                    <tr key={row.category}>
-                      <td className="py-1.5 pr-3 font-medium">{row.label}</td>
-                      {row.values.map((val, i) => (
-                        <td key={i} className="text-center py-1 px-1">
-                          <div
-                            className="rounded px-1.5 py-1 font-medium mx-auto min-w-[48px]"
-                            style={{ backgroundColor: heatColor(val), color: val > 0 && (val - heatMin) / (heatMax - heatMin || 1) > 0.5 ? "#fff" : undefined }}
-                            title={fmt(val)}
-                          >
-                            {val > 0 ? `${Math.round(val)}€` : "—"}
-                          </div>
-                        </td>
-                      ))}
-                    </tr>
+              </tr>
+            </thead>
+            <tbody>
+              {data.heatmapData.map((row) => (
+                <tr key={row.category}>
+                  <td className="py-1.5 pr-3 font-medium">{row.label}</td>
+                  {row.values.map((val, i) => (
+                    <td key={i} className="text-center py-1 px-1">
+                      <div
+                        className="rounded px-1.5 py-1 font-medium mx-auto min-w-[48px]"
+                        style={{ backgroundColor: data.heatColor(val), color: val > 0 && (val - data.heatMin) / (data.heatMax - data.heatMin || 1) > 0.5 ? "#fff" : undefined }}
+                        title={fmt(val)}
+                      >
+                        {val > 0 ? `${Math.round(val)}€` : "—"}
+                      </div>
+                    </td>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground justify-end">
-              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(142, 60%, 75%)" }} /> Baixo</div>
-              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(45, 80%, 65%)" }} /> Médio</div>
-              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(0, 65%, 65%)" }} /> Alto</div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground justify-end">
+          <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(142, 60%, 75%)" }} /> Baixo</div>
+          <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(45, 80%, 65%)" }} /> Médio</div>
+          <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(0, 65%, 65%)" }} /> Alto</div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Legacy default export for backward compat
+export default function BillsCharts({ bills }: Props) {
+  const data = useBillsChartData(bills);
+  if (!data) return null;
+  return (
+    <div className="space-y-5">
+      <BillsSummaryCards data={data} />
+      <BillsHeatmap data={data} />
+      <div className="grid grid-cols-2 gap-5">
+        <BillsCategoryBars data={data} />
+        <BillsEvolutionChart data={data} />
+      </div>
     </div>
   );
 }

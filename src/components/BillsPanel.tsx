@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import BillsCharts from "./BillsCharts";
+import { useBillsChartData, BillsSummaryCards, BillsCategoryBars, BillsEvolutionChart, BillsHeatmap } from "./BillsCharts";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
@@ -137,9 +137,11 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
     return sum + (lp?.amount || 0);
   }, 0);
 
+  const chartData = useBillsChartData(bills);
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6">
-      <div className="flex-1 min-w-0 space-y-6">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold">Contas Fixas</h1>
@@ -205,6 +207,9 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
         </Dialog>
       </div>
 
+      {/* Summary cards */}
+      {chartData && <BillsSummaryCards data={chartData} />}
+
       {bills.length > 0 && (
         <Card>
           <CardContent className="p-4">
@@ -240,226 +245,227 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
         </DialogContent>
       </Dialog>
 
-      {bills.length === 0 ? (
-        <Card><CardContent className="p-8 text-center text-muted-foreground">Sem contas fixas. Adiciona a primeira!</CardContent></Card>
-      ) : (
-        <div className="space-y-6">
-          {grouped.map(({ value, label, icon: Icon, bills: categoryBills }) => (
-            <div key={value} className="space-y-2">
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground uppercase tracking-wide">
-                <Icon className="h-4 w-4" />
-                {label}
-              </div>
-              <div className="grid gap-2">
-                {categoryBills.map((bill) => {
-                  const isExpanded = expandedBill === bill.id;
-                  const sortedPayments = [...(bill.payments || [])].sort((a, b) => b.month.localeCompare(a.month));
-                  const lastPayment = sortedPayments[0];
-                  const dayLabel = bill.frequency === "weekly" && bill.dayOfWeek !== undefined
-                    ? DAYS_OF_WEEK[bill.dayOfWeek]?.label
-                    : null;
-                  const weeksRemaining = bill.frequency === "weekly" && bill.weeklyAmount && bill.balance
-                    ? Math.floor(bill.balance / bill.weeklyAmount)
-                    : null;
+      {/* Heatmap full width */}
+      {chartData && <BillsHeatmap data={chartData} />}
 
-                  return (
-                    <Card key={bill.id} className="animate-fade-in">
-                      <CardContent className="p-0">
-                        <div className="p-4 flex items-center justify-between">
-                          <div className="flex items-center gap-3 flex-1 min-w-0">
-                            <div>
-                              <p className="font-semibold">{bill.name}</p>
-                              <p className="text-sm text-muted-foreground">
+      {/* Main content: bills list (1/3) + charts (2/3) */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Bills list - narrow column */}
+        <div className="w-full lg:w-[340px] xl:w-[380px] shrink-0 space-y-6">
+          {bills.length === 0 ? (
+            <Card><CardContent className="p-8 text-center text-muted-foreground">Sem contas fixas. Adiciona a primeira!</CardContent></Card>
+          ) : (
+            <div className="space-y-6">
+              {grouped.map(({ value, label, icon: Icon, bills: categoryBills }) => (
+                <div key={value} className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </div>
+                  <div className="grid gap-2">
+                    {categoryBills.map((bill) => {
+                      const isExpanded = expandedBill === bill.id;
+                      const sortedPayments = [...(bill.payments || [])].sort((a, b) => b.month.localeCompare(a.month));
+                      const lastPayment = sortedPayments[0];
+                      const dayLabel = bill.frequency === "weekly" && bill.dayOfWeek !== undefined
+                        ? DAYS_OF_WEEK[bill.dayOfWeek]?.label
+                        : null;
+                      const weeksRemaining = bill.frequency === "weekly" && bill.weeklyAmount && bill.balance
+                        ? Math.floor(bill.balance / bill.weeklyAmount)
+                        : null;
+
+                      return (
+                        <Card key={bill.id} className="animate-fade-in">
+                          <CardContent className="p-0">
+                            <div className="p-3 flex items-center justify-between">
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-sm truncate">{bill.name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {bill.frequency === "weekly" ? (
+                                      <>
+                                        {dayLabel} · {fmt(bill.weeklyAmount || 0)}/sem
+                                      </>
+                                    ) : (
+                                      <>
+                                        Dia {bill.paymentDay}
+                                        {bill.frequency === "yearly" && (() => {
+                                          const lp = (bill.payments || [])[0];
+                                          const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "long" }) : null;
+                                          return lp ? (
+                                            <><> · </>{monthLabel && <span className="capitalize">{monthLabel}</span>}{monthLabel && " · "}{fmt(lp.amount)}/ano</>
+                                          ) : monthLabel ? (
+                                            <> · <span className="capitalize">{monthLabel}</span></>
+                                          ) : null;
+                                        })()}
+                                        {bill.frequency === "bimonthly" && lastPayment && (
+                                          <> · Bimensal · {fmt(lastPayment.amount / 2)}/mês</>
+                                        )}
+                                        {lastPayment && bill.frequency === "monthly" && (
+                                          <> · {fmt(lastPayment.amount)}</>
+                                        )}
+                                      </>
+                                    )}
+                                  </p>
+                                  {bill.frequency === "weekly" && (
+                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                      <Wallet className="h-3 w-3 text-muted-foreground" />
+                                      <span className="text-xs font-medium">
+                                        {fmt(bill.balance || 0)}
+                                      </span>
+                                      {weeksRemaining !== null && weeksRemaining > 0 && (
+                                        <Badge variant="secondary" className="text-[10px] px-1 py-0">
+                                          ~{weeksRemaining}sem
+                                        </Badge>
+                                      )}
+                                      {weeksRemaining !== null && weeksRemaining <= 2 && (
+                                        <Badge variant="destructive" className="text-[10px] px-1 py-0">
+                                          Carregar
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1">
                                 {bill.frequency === "weekly" ? (
-                                  <>
-                                    {dayLabel} · {fmt(bill.weeklyAmount || 0)}/semana ({fmt((bill.weeklyAmount || 0) * 52 / 12)}/mês)
-                                  </>
+                                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setTopupDialogBill(bill.id)}>
+                                    <Plus className="h-3 w-3 mr-1" />Carregar
+                                  </Button>
                                 ) : (
-                                  <>
-                                    Dia {bill.paymentDay}
-                                    {bill.frequency === "yearly" && (() => {
-                                      const lp = (bill.payments || [])[0];
-                                      const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "long" }) : null;
-                                      return lp ? (
-                                        <><> · </>{monthLabel && <span className="capitalize">{monthLabel}</span>}{monthLabel && " · "}{fmt(lp.amount)}/ano ({fmt(Math.round(lp.amount / 12 * 100) / 100)}/mês)</>
-                                      ) : monthLabel ? (
-                                        <> · <span className="capitalize">{monthLabel}</span></>
-                                      ) : null;
-                                    })()}
-                                    {bill.frequency === "bimonthly" && lastPayment && (
-                                      <> · Bimensal · Último: {fmt(lastPayment.amount)} ({fmt(lastPayment.amount / 2)}/mês)</>
-                                    )}
-                                    {lastPayment && bill.frequency !== "yearly" && (
-                                      <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
-                                    )}
-                                  </>
+                                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => setPaymentDialogBill(bill.id)}>
+                                    <Plus className="h-3 w-3 mr-1" />Pag.
+                                  </Button>
                                 )}
-                              </p>
-                              {/* Balance info for weekly bills */}
-                              {bill.frequency === "weekly" && (
-                                <div className="flex items-center gap-2 mt-1">
-                                  <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-                                  <span className="text-sm font-medium">
-                                    Saldo: {fmt(bill.balance || 0)}
-                                  </span>
-                                  {weeksRemaining !== null && weeksRemaining > 0 && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      ~{weeksRemaining} {weeksRemaining === 1 ? "semana" : "semanas"}
-                                    </Badge>
-                                  )}
-                                  {weeksRemaining !== null && weeksRemaining <= 2 && (
-                                    <Badge variant="destructive" className="text-xs">
-                                      Carregar em breve
-                                    </Badge>
-                                  )}
-                                </div>
-                              )}
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                  {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(bill.id)}>
+                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                </Button>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {bill.frequency === "weekly" ? (
-                              <>
-                                <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
-                                  <Plus className="h-3 w-3 mr-1" />Carregar
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
-                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                </Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
-                                  <Plus className="h-3 w-3 mr-1" />Pagamento
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
-                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                </Button>
-                              </>
-                            )}
-                            <Button variant="ghost" size="icon" onClick={() => onRemove(bill.id)}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </div>
 
-                        {isExpanded && bill.frequency !== "weekly" && sortedPayments.length > 0 && (
-                          <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
-                            <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
-                            {bill.frequency === "yearly" ? (
-                              sortedPayments.flatMap((p) => {
-                                const monthly = Math.round((p.amount / 12) * 100) / 100;
-                                const [year, month] = p.month.split("-").map(Number);
-                                return Array.from({ length: 12 }, (_, i) => {
-                                  const d = new Date(year, month - 1 + i);
-                                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-                                  const now = new Date();
-                                  const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-                                  const isPast = key <= currentKey;
-                                  return { key, label: getMonthLabel(key), amount: monthly, isPast, paymentId: p.id, isFirst: i === 0 };
-                                });
-                              })
-                              .sort((a, b) => b.key.localeCompare(a.key))
-                              .map((entry) => (
-                                <div key={entry.key} className="flex items-center justify-between text-sm">
-                                  <span className="capitalize">{entry.label}</span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium">{fmt(entry.amount)}</span>
-                                    <Badge variant={entry.isPast ? "default" : "secondary"} className="text-xs">
-                                      {entry.isPast ? "Pago" : "Futuro"}
-                                    </Badge>
-                                    {entry.isFirst && (
-                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                        <Trash2 className="h-3 w-3 text-destructive" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))
-                            ) : bill.frequency === "bimonthly" ? (
-                              sortedPayments.flatMap((p) => {
-                                const half = Math.round((p.amount / 2) * 100) / 100;
-                                const [year, month] = p.month.split("-").map(Number);
-                                // Payment month = current month, also covers previous month
-                                return [0, -1].map((offset) => {
-                                  const d = new Date(year, month - 1 + offset);
-                                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-                                  return { key, label: getMonthLabel(key), amount: half, paymentId: p.id, isPaymentMonth: offset === 0 };
-                                });
-                              })
-                              .sort((a, b) => b.key.localeCompare(a.key))
-                              .map((entry) => (
-                                <div key={entry.key} className="flex items-center justify-between text-sm">
-                                  <span className="capitalize">{entry.label}</span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium">{fmt(entry.amount)}</span>
-                                    <Badge variant="default" className="text-xs">Pago</Badge>
-                                    {entry.isPaymentMonth && (
-                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                        <Trash2 className="h-3 w-3 text-destructive" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              sortedPayments.map((p) => (
-                                <div key={p.id} className="flex items-center justify-between text-sm">
-                                  <span className="capitalize">{getMonthLabel(p.month)}</span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium">{fmt(p.amount)}</span>
-                                    <Badge variant={p.paid ? "default" : "destructive"} className="text-xs">
-                                      {p.paid ? "Pago" : "Pendente"}
-                                    </Badge>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, p.id)}>
-                                      <Trash2 className="h-3 w-3 text-destructive" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))
+                            {isExpanded && bill.frequency !== "weekly" && sortedPayments.length > 0 && (
+                              <div className="border-t px-3 py-2 space-y-1.5 bg-muted/30">
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
+                                {bill.frequency === "yearly" ? (
+                                  sortedPayments.flatMap((p) => {
+                                    const monthly = Math.round((p.amount / 12) * 100) / 100;
+                                    const [year, month] = p.month.split("-").map(Number);
+                                    return Array.from({ length: 12 }, (_, i) => {
+                                      const d = new Date(year, month - 1 + i);
+                                      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                      const now = new Date();
+                                      const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+                                      const isPast = key <= currentKey;
+                                      return { key, label: getMonthLabel(key), amount: monthly, isPast, paymentId: p.id, isFirst: i === 0 };
+                                    });
+                                  })
+                                  .sort((a, b) => b.key.localeCompare(a.key))
+                                  .map((entry) => (
+                                    <div key={entry.key} className="flex items-center justify-between text-xs">
+                                      <span className="capitalize">{entry.label}</span>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-medium">{fmt(entry.amount)}</span>
+                                        <Badge variant={entry.isPast ? "default" : "secondary"} className="text-[10px] px-1 py-0">
+                                          {entry.isPast ? "Pago" : "Futuro"}
+                                        </Badge>
+                                        {entry.isFirst && (
+                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                            <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))
+                                ) : bill.frequency === "bimonthly" ? (
+                                  sortedPayments.flatMap((p) => {
+                                    const half = Math.round((p.amount / 2) * 100) / 100;
+                                    const [year, month] = p.month.split("-").map(Number);
+                                    return [0, -1].map((offset) => {
+                                      const d = new Date(year, month - 1 + offset);
+                                      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                      return { key, label: getMonthLabel(key), amount: half, paymentId: p.id, isPaymentMonth: offset === 0 };
+                                    });
+                                  })
+                                  .sort((a, b) => b.key.localeCompare(a.key))
+                                  .map((entry) => (
+                                    <div key={entry.key} className="flex items-center justify-between text-xs">
+                                      <span className="capitalize">{entry.label}</span>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-medium">{fmt(entry.amount)}</span>
+                                        <Badge variant="default" className="text-[10px] px-1 py-0">Pago</Badge>
+                                        {entry.isPaymentMonth && (
+                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                            <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))
+                                ) : (
+                                  sortedPayments.map((p) => (
+                                    <div key={p.id} className="flex items-center justify-between text-xs">
+                                      <span className="capitalize">{getMonthLabel(p.month)}</span>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-medium">{fmt(p.amount)}</span>
+                                        <Badge variant={p.paid ? "default" : "destructive"} className="text-[10px] px-1 py-0">
+                                          {p.paid ? "Pago" : "Pendente"}
+                                        </Badge>
+                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, p.id)}>
+                                          <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
                             )}
-                          </div>
-                        )}
-                        {isExpanded && bill.frequency !== "weekly" && sortedPayments.length === 0 && (
-                          <div className="border-t px-4 py-3 bg-muted/30">
-                            <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
-                          </div>
-                        )}
-                        {/* Topup history for weekly bills */}
-                        {isExpanded && bill.frequency === "weekly" && (
-                          <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
-                            <p className="text-xs font-medium text-muted-foreground uppercase">Histórico de Carregamentos</p>
-                            {(bill.topups || []).length > 0 ? (
-                              [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
-                                <div key={t.id} className="flex items-center justify-between text-sm">
-                                  <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}</span>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveTopup(bill.id, t.id)}>
-                                      <Trash2 className="h-3 w-3 text-destructive" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              <p className="text-sm text-muted-foreground">Sem carregamentos registados.</p>
+                            {isExpanded && bill.frequency !== "weekly" && sortedPayments.length === 0 && (
+                              <div className="border-t px-3 py-2 bg-muted/30">
+                                <p className="text-xs text-muted-foreground">Sem pagamentos registados.</p>
+                              </div>
                             )}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
+                            {isExpanded && bill.frequency === "weekly" && (
+                              <div className="border-t px-3 py-2 space-y-1.5 bg-muted/30">
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Carregamentos</p>
+                                {(bill.topups || []).length > 0 ? (
+                                  [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
+                                    <div key={t.id} className="flex items-center justify-between text-xs">
+                                      <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}</span>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
+                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemoveTopup(bill.id, t.id)}>
+                                          <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">Sem carregamentos.</p>
+                                )}
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
-      )}
-      </div>
 
-      {/* Right side: Charts */}
-      <aside className="w-full lg:w-[420px] xl:w-[480px] shrink-0">
-        <BillsCharts bills={bills} />
-      </aside>
+        {/* Charts - 2/3 width */}
+        {chartData && (
+          <div className="flex-1 min-w-0 grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <BillsCategoryBars data={chartData} />
+            <BillsEvolutionChart data={chartData} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
