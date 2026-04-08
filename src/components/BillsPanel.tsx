@@ -235,7 +235,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
       </Dialog>
 
       {/* 3-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,1fr)_2fr] gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.5fr_1.5fr] gap-6">
         {/* Column 1: Bills list */}
         <div className="space-y-4">
           {bills.length > 0 && (
@@ -283,7 +283,10 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                       {bill.frequency === "yearly" && (() => {
                                         const lp = sortedPayments[0];
                                         const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "short" }) : null;
-                                        return lp ? <> · {monthLabel} · {fmt(lp.amount / 12)}/mês</> : monthLabel ? <> · {monthLabel}</> : null;
+                                        if (lp && monthLabel) return <> · {monthLabel} · {fmt(lp.amount / 12)}/mês</>;
+                                        if (lp) return <> · {fmt(lp.amount / 12)}/mês</>;
+                                        if (monthLabel) return <> · {monthLabel}</>;
+                                        return null;
                                       })()}
                                       {bill.frequency === "bimonthly" && lastPayment && (
                                         <> · Bimensal · {fmt(lastPayment.amount / 2)}/mês</>
