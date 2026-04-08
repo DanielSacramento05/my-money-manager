@@ -271,10 +271,10 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                       return (
                         <Card key={bill.id} className="animate-fade-in">
                           <CardContent className="p-0">
-                            <div className="p-2.5 flex items-center justify-between gap-1">
+                            <div className="p-3 flex items-center justify-between gap-2">
                               <div className="min-w-0 flex-1">
-                                <p className="font-semibold text-sm truncate">{bill.name}</p>
-                                <p className="text-[11px] text-muted-foreground leading-tight">
+                                <p className="font-semibold text-base truncate">{bill.name}</p>
+                                <p className="text-xs text-muted-foreground">
                                   {bill.frequency === "weekly" ? (
                                     <>{dayLabel} · {fmt(bill.weeklyAmount || 0)}/sem</>
                                   ) : (
@@ -298,11 +298,11 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   )}
                                 </p>
                                 {bill.frequency === "weekly" && (
-                                  <div className="flex items-center gap-1 mt-0.5">
-                                    <Wallet className="h-3 w-3 text-muted-foreground" />
-                                    <span className="text-[11px] font-medium">{fmt(bill.balance || 0)}</span>
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                                    <span className="text-xs font-medium">{fmt(bill.balance || 0)}</span>
                                     {weeksRemaining !== null && weeksRemaining <= 2 && (
-                                      <Badge variant="destructive" className="text-[9px] px-1 py-0">Carregar</Badge>
+                                      <Badge variant="destructive" className="text-[10px] px-1 py-0">Carregar</Badge>
                                     )}
                                   </div>
                                 )}
