@@ -115,35 +115,7 @@ export default function BillsCharts({ bills }: Props) {
     activeCats.map((cat) => [cat, { label: CATEGORY_LABELS[cat], color: CATEGORY_COLORS[cat] }])
   );
 
-  // 3. Frequency breakdown
-  const freqLabels: Record<string, string> = {
-    weekly: "Semanal",
-    monthly: "Mensal",
-    bimonthly: "Bimensal",
-    yearly: "Anual",
-  };
-  const freqColors: Record<string, string> = {
-    weekly: "hsl(158, 64%, 40%)",
-    monthly: "hsl(200, 70%, 50%)",
-    bimonthly: "hsl(258, 60%, 55%)",
-    yearly: "hsl(45, 90%, 50%)",
-  };
-  const freqTotals = bills.reduce((acc, bill) => {
-    acc[bill.frequency] = (acc[bill.frequency] || 0) + getMonthlyEquivalent(bill);
-    return acc;
-  }, {} as Record<string, number>);
-
-  const freqData = Object.entries(freqTotals)
-    .filter(([, v]) => v > 0)
-    .map(([key, value]) => ({
-      name: freqLabels[key] || key,
-      value: Math.round(value * 100) / 100,
-      fill: freqColors[key] || "hsl(var(--muted))",
-    }));
-
-  const freqConfig = Object.fromEntries(
-    freqData.map((d) => [d.name, { label: d.name, color: d.fill }])
-  );
+  const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
 
   const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
 
