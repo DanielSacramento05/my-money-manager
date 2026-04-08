@@ -40,6 +40,14 @@ export interface Bill {
   monthlyEquivalent?: number;
   paymentMonth?: number;
   payments: BillPayment[];
+  topups?: BillTopup[];
+}
+
+export interface BillTopup {
+  id: string;
+  billId: string;
+  amount: number;
+  date: string;
 }
 
 export interface BillPayment {

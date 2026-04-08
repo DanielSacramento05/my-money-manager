@@ -47,10 +47,11 @@ interface Props {
   onAddPayment: (billId: string, payment: { month: string; amount: number; paid: boolean }) => void;
   onRemovePayment: (billId: string, paymentId: string) => void;
   onTopup: (billId: string, amount: number) => void;
+  onRemoveTopup: (billId: string, topupId: string) => void;
   onUpdateBalance: (billId: string, balance: number) => void;
 }
 
-export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment, onTopup, onUpdateBalance }: Props) {
+export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment, onTopup, onRemoveTopup, onUpdateBalance }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -312,9 +313,14 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                           </div>
                           <div className="flex items-center gap-2">
                             {bill.frequency === "weekly" ? (
-                              <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
-                                <Plus className="h-3 w-3 mr-1" />Carregar
-                              </Button>
+                              <>
+                                <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
+                                  <Plus className="h-3 w-3 mr-1" />Carregar
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                </Button>
+                              </>
                             ) : (
                               <>
                                 <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
@@ -385,6 +391,27 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                         {isExpanded && bill.frequency !== "weekly" && sortedPayments.length === 0 && (
                           <div className="border-t px-4 py-3 bg-muted/30">
                             <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
+                          </div>
+                        )}
+                        {/* Topup history for weekly bills */}
+                        {isExpanded && bill.frequency === "weekly" && (
+                          <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Histórico de Carregamentos</p>
+                            {(bill.topups || []).length > 0 ? (
+                              [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
+                                <div key={t.id} className="flex items-center justify-between text-sm">
+                                  <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveTopup(bill.id, t.id)}>
+                                      <Trash2 className="h-3 w-3 text-destructive" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="text-sm text-muted-foreground">Sem carregamentos registados.</p>
+                            )}
                           </div>
                         )}
                       </CardContent>

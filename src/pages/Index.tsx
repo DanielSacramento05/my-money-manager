@@ -64,6 +64,7 @@ export default function Index() {
             onAddPayment={data.addBillPayment}
             onRemovePayment={data.removeBillPayment}
             onTopup={data.topupBill}
+            onRemoveTopup={data.removeTopup}
             onUpdateBalance={data.updateBillBalance}
           />
         )}
