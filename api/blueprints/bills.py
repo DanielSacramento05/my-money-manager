@@ -16,8 +16,10 @@ def create():
     item = Bill(
         name=data["name"],
         category=data["category"],
-        payment_day=data["paymentDay"],
+        payment_day=data.get("paymentDay"),
         frequency=data.get("frequency", "monthly"),
+        weekly_amount=data.get("weeklyAmount"),
+        day_of_week=data.get("dayOfWeek"),
         annual_amount=data.get("annualAmount"),
         payment_month=data.get("paymentMonth"),
     )
