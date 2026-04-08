@@ -346,7 +346,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   .map((entry) => (
                                     <div key={entry.key} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{entry.label}</span>
-                                      <div className="flex items-center gap-1">
+                                      <div className="flex items-center gap-2">
                                         <span className="font-medium">{fmt(entry.amount)}</span>
                                         <Badge variant={entry.isPast ? "default" : "secondary"} className="text-[10px] px-1 py-0">
                                           {entry.isPast ? "Pago" : "Futuro"}
@@ -373,7 +373,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   .map((entry) => (
                                     <div key={entry.key} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{entry.label}</span>
-                                      <div className="flex items-center gap-1">
+                                      <div className="flex items-center gap-2">
                                         <span className="font-medium">{fmt(entry.amount)}</span>
                                         <Badge variant="default" className="text-[10px] px-1 py-0">Pago</Badge>
                                         {entry.isPaymentMonth && (
@@ -388,7 +388,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   sortedPayments.map((p) => (
                                     <div key={p.id} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{getMonthLabel(p.month)}</span>
-                                      <div className="flex items-center gap-1">
+                                      <div className="flex items-center gap-2">
                                         <span className="font-medium">{fmt(p.amount)}</span>
                                         <Badge variant={p.paid ? "default" : "destructive"} className="text-[10px] px-1 py-0">
                                           {p.paid ? "Pago" : "Pendente"}
@@ -414,7 +414,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
                                     <div key={t.id} className="flex items-center justify-between text-sm">
                                       <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</span>
-                                      <div className="flex items-center gap-1">
+                                      <div className="flex items-center gap-2">
                                         <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
                                         <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemoveTopup(bill.id, t.id)}>
                                           <Trash2 className="h-3 w-3 text-destructive" />
