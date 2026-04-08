@@ -38,6 +38,10 @@ export const api = {
     list: () => request<any[]>("/bills"),
     create: (data: any) => request<any>("/bills", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/bills/${id}`, { method: "DELETE" }),
+    topup: (id: string, amount: number) =>
+      request<any>(`/bills/${id}/topup`, { method: "POST", body: JSON.stringify({ amount }) }),
+    updateBalance: (id: string, balance: number) =>
+      request<any>(`/bills/${id}/balance`, { method: "PATCH", body: JSON.stringify({ balance }) }),
     addPayment: (billId: string, data: any) =>
       request<any>(`/bills/${billId}/payments`, { method: "POST", body: JSON.stringify(data) }),
     removePayment: (billId: string, paymentId: string) =>

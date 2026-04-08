@@ -81,6 +81,7 @@ class Bill(db.Model):
     frequency = db.Column(db.String(20), nullable=False, default="monthly")  # weekly | monthly | bimonthly | yearly
     weekly_amount = db.Column(db.Float, nullable=True)  # fixed amount per week
     day_of_week = db.Column(db.Integer, nullable=True)  # 0=Monday...6=Sunday, for weekly
+    balance = db.Column(db.Float, nullable=True, default=0)  # current prepaid balance for weekly bills
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
     payment_month = db.Column(db.Integer, nullable=True)  # 1-12, for yearly bills
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
@@ -103,6 +104,7 @@ class Bill(db.Model):
             "frequency": self.frequency,
             "weeklyAmount": self.weekly_amount,
             "dayOfWeek": self.day_of_week,
+            "balance": self.balance,
             "annualAmount": self.annual_amount,
             "monthlyEquivalent": monthly_eq,
             "paymentMonth": self.payment_month,
