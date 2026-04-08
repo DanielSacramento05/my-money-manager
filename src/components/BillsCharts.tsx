@@ -37,8 +37,6 @@ function getMonthKey(d: Date) {
 interface Props { bills: Bill[] }
 
 export default function BillsCharts({ bills }: Props) {
-  if (bills.length === 0) return null;
-
   const activeCats = [...new Set(bills.map((b) => b.category))];
   const now = new Date();
   const currentMonthKey = getMonthKey(now);
