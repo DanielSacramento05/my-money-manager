@@ -437,15 +437,15 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
           )}
         </div>
 
-        {/* Columns 2-3: Charts */}
+        {/* Columns 2-3: Charts stacked vertically */}
         {chartData && (
-          <>
-            <div className="lg:col-span-2">
-              <BillsHeatmap data={chartData} />
+          <div className="lg:col-span-2 space-y-6">
+            <BillsHeatmap data={chartData} />
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <BillsCategoryBars data={chartData} />
+              <BillsEvolutionChart data={chartData} />
             </div>
-            <BillsCategoryBars data={chartData} />
-            <BillsEvolutionChart data={chartData} />
-          </>
+          </div>
         )}
       </div>
     </div>
