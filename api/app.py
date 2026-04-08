@@ -3,7 +3,7 @@ from flask_cors import CORS
 from config import Config
 from models import db
 
-from blueprints import subscriptions, credits, savings, transactions
+from blueprints import subscriptions, credits, savings, transactions, bills
 
 
 def create_app():
@@ -17,6 +17,7 @@ def create_app():
     app.register_blueprint(credits.bp)
     app.register_blueprint(savings.bp)
     app.register_blueprint(transactions.bp)
+    app.register_blueprint(bills.bp)
 
     with app.app_context():
         db.create_all()

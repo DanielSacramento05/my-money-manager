@@ -1,0 +1,61 @@
+from flask import Blueprint, request, jsonify
+from models import db, Bill, BillPayment
+
+bp = Blueprint("bills", __name__, url_prefix="/api/bills")
+
+
+@bp.route("", methods=["GET"])
+def list_all():
+    items = Bill.query.all()
+    return jsonify([i.to_dict() for i in items])
+
+
+@bp.route("", methods=["POST"])
+def create():
+    data = request.get_json()
+    item = Bill(
+        name=data["name"],
+        category=data["category"],
+        payment_day=data["paymentDay"],
+    )
+    db.session.add(item)
+    db.session.commit()
+    return jsonify(item.to_dict()), 201
+
+
+@bp.route("/<item_id>", methods=["DELETE"])
+def delete(item_id):
+    item = Bill.query.get_or_404(item_id)
+    db.session.delete(item)
+    db.session.commit()
+    return "", 204
+
+
+@bp.route("/<item_id>/payments", methods=["GET"])
+def list_payments(item_id):
+    Bill.query.get_or_404(item_id)
+    payments = BillPayment.query.filter_by(bill_id=item_id).order_by(BillPayment.month.desc()).all()
+    return jsonify([p.to_dict() for p in payments])
+
+
+@bp.route("/<item_id>/payments", methods=["POST"])
+def add_payment(item_id):
+    Bill.query.get_or_404(item_id)
+    data = request.get_json()
+    payment = BillPayment(
+        bill_id=item_id,
+        month=data["month"],
+        amount=data["amount"],
+        paid=data.get("paid", True),
+    )
+    db.session.add(payment)
+    db.session.commit()
+    return jsonify(payment.to_dict()), 201
+
+
+@bp.route("/<item_id>/payments/<payment_id>", methods=["DELETE"])
+def delete_payment(item_id, payment_id):
+    payment = BillPayment.query.filter_by(id=payment_id, bill_id=item_id).first_or_404()
+    db.session.delete(payment)
+    db.session.commit()
+    return "", 204
