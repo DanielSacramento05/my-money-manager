@@ -175,7 +175,10 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                               <p className="font-semibold">{bill.name}</p>
                               <p className="text-sm text-muted-foreground">
                                 Dia {bill.paymentDay}
-                                {lastPayment && (
+                                {bill.frequency === "yearly" && bill.annualAmount && (
+                                  <> · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
+                                )}
+                                {bill.frequency !== "yearly" && lastPayment && (
                                   <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
                                 )}
                               </p>
