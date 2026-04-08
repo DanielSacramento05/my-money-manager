@@ -27,6 +27,10 @@ function getMonthlyEquivalent(bill: Bill): number {
     const lp = bill.payments?.[0];
     return lp ? lp.amount / 12 : 0;
   }
+  if (bill.frequency === "bimonthly") {
+    const lp = bill.payments?.[0];
+    return lp ? lp.amount / 2 : 0;
+  }
   return bill.payments?.[0]?.amount || 0;
 }
 
@@ -46,10 +50,23 @@ export default function BillsCharts({ bills }: Props) {
     const map = new Map<string, Record<string, number>>();
     bills.filter((b) => b.frequency !== "weekly").forEach((b) => {
       (b.payments || []).forEach((p) => {
-        if (!map.has(p.month)) map.set(p.month, {});
-        const entry = map.get(p.month)!;
-        const amt = b.frequency === "yearly" ? p.amount / 12 : p.amount;
-        entry[b.category] = (entry[b.category] || 0) + amt;
+        if (b.frequency === "bimonthly") {
+          // Split bimonthly payment across payment month and previous month
+          const half = p.amount / 2;
+          const [year, month] = p.month.split("-").map(Number);
+          const payMonth = p.month;
+          const prevDate = new Date(year, month - 2); // month-1 for 0-index, -1 for previous
+          const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+          [payMonth, prevMonth].forEach((m) => {
+            if (!map.has(m)) map.set(m, {});
+            map.get(m)![b.category] = (map.get(m)![b.category] || 0) + half;
+          });
+        } else {
+          if (!map.has(p.month)) map.set(p.month, {});
+          const entry = map.get(p.month)!;
+          const amt = b.frequency === "yearly" ? p.amount / 12 : p.amount;
+          entry[b.category] = (entry[b.category] || 0) + amt;
+        }
       });
     });
     const weekly = bills.filter((b) => b.frequency === "weekly").reduce((acc, b) => {
