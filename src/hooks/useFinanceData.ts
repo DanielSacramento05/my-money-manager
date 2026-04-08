@@ -98,9 +98,13 @@ export function useFinanceData() {
     const updated = await api.bills.topup(billId, amount);
     setBills((prev) => prev.map((b) => b.id === billId ? { ...updated, payments: updated.payments || b.payments } : b));
   }, []);
+  const removeTopup = useCallback(async (billId: string, topupId: string) => {
+    const updated = await api.bills.removeTopup(billId, topupId);
+    setBills((prev) => prev.map((b) => b.id === billId ? { ...updated } : b));
+  }, []);
   const updateBillBalance = useCallback(async (billId: string, balance: number) => {
     const updated = await api.bills.updateBalance(billId, balance);
-    setBills((prev) => prev.map((b) => b.id === billId ? { ...updated, payments: updated.payments || b.payments } : b));
+    setBills((prev) => prev.map((b) => b.id === billId ? { ...updated } : b));
   }, []);
 
   // Computed
@@ -118,7 +122,7 @@ export function useFinanceData() {
     credits, addCredit, removeCredit,
     savings, addSavings, removeSavings, updateSavingsBalance,
     transactions, addTransaction, removeTransaction,
-    bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, updateBillBalance,
+    bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, removeTopup, updateBillBalance,
     totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
   };
 }
