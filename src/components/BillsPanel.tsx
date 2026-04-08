@@ -137,6 +137,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
   return (
     <div className="flex flex-col lg:flex-row gap-6">
       <div className="flex-1 min-w-0 space-y-6">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold">Contas Fixas</h1>
           <p className="text-muted-foreground mt-1">Água, luz, gás, internet, telefone e seguros</p>
