@@ -78,7 +78,7 @@ class Bill(db.Model):
     name = db.Column(db.String(255), nullable=False)
     category = db.Column(db.String(50), nullable=False)  # agua|luz|internet|gas|telefone|seguros
     payment_day = db.Column(db.Integer, nullable=False)  # 1-31
-    frequency = db.Column(db.String(20), nullable=False, default="monthly")  # monthly | yearly
+    frequency = db.Column(db.String(20), nullable=False, default="monthly")  # monthly | bimonthly | yearly
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
 

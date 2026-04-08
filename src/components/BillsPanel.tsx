@@ -45,7 +45,7 @@ interface Props {
 export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "yearly", annualAmount: "" });
+  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "bimonthly" | "yearly", annualAmount: "" });
   const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
   const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
 
@@ -58,7 +58,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
       paymentDay: parseInt(form.paymentDay),
       annualAmount: form.frequency === "yearly" ? parseFloat(form.annualAmount) : undefined,
     });
-    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", annualAmount: "" });
+    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", annualAmount: "" as string });
     setOpenAdd(false);
   };
 
@@ -108,10 +108,11 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as "monthly" | "yearly" })}>
+              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as "monthly" | "bimonthly" | "yearly" })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="monthly">Mensal</SelectItem>
+                  <SelectItem value="bimonthly">Bimensal</SelectItem>
                   <SelectItem value="yearly">Anual</SelectItem>
                 </SelectContent>
               </Select>
@@ -177,6 +178,9 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                 Dia {bill.paymentDay}
                                 {bill.frequency === "yearly" && bill.annualAmount && (
                                   <> · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
+                                )}
+                                {bill.frequency === "bimonthly" && lastPayment && (
+                                  <> · Bimensal</>
                                 )}
                                 {bill.frequency !== "yearly" && lastPayment && (
                                   <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
