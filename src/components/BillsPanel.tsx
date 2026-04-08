@@ -207,8 +207,6 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
         </Dialog>
       </div>
 
-      {/* Summary cards */}
-      {chartData && <BillsSummaryCards data={chartData} />}
 
       {/* Top-up dialog */}
       <Dialog open={!!topupDialogBill} onOpenChange={(open) => !open && setTopupDialogBill(null)}>
@@ -237,7 +235,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
       </Dialog>
 
       {/* 3-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,1fr)_2fr] gap-6">
         {/* Column 1: Bills list */}
         <div className="space-y-4">
           {bills.length > 0 && (
@@ -439,7 +437,8 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
 
         {/* Columns 2-3: Charts stacked vertically */}
         {chartData && (
-          <div className="lg:col-span-2 space-y-6">
+          <div className="space-y-6">
+            <BillsSummaryCards data={chartData} />
             <BillsHeatmap data={chartData} />
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <BillsCategoryBars data={chartData} />
