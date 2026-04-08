@@ -101,14 +101,18 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     return { monthMap: map, weeklyMonthly: weekly };
   }, [bills]);
 
-  const sortedMonths = useMemo(() => {
-    const months = [...monthMap.keys()].sort().slice(-6);
+  // Last 12 months for heatmap, last 6 for charts
+  const allSortedMonths = useMemo(() => {
+    const months = [...monthMap.keys()].sort();
     if (months.length === 0 && Object.keys(weeklyMonthly).length > 0) {
       months.push(currentMonthKey);
       monthMap.set(currentMonthKey, {});
     }
     return months;
   }, [monthMap, weeklyMonthly, currentMonthKey]);
+
+  const sortedMonths = useMemo(() => allSortedMonths.slice(-6), [allSortedMonths]);
+  const heatmapMonths = useMemo(() => allSortedMonths.slice(-12), [allSortedMonths]);
 
   // Stacked bar data with total for line overlay
   const stackedData = useMemo(() => sortedMonths.map((month) => {
