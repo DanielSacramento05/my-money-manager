@@ -21,17 +21,17 @@ const CATEGORY_COLORS: Record<string, string> = {
   telefone: "hsl(158, 64%, 40%)", seguros: "hsl(340, 60%, 50%)",
 };
 
+function getLatestPayment(bill: Bill) {
+  if (!bill.payments || bill.payments.length === 0) return null;
+  return [...bill.payments].sort((a, b) => b.month.localeCompare(a.month))[0];
+}
+
 function getMonthlyEquivalent(bill: Bill): number {
   if (bill.frequency === "weekly") return (bill.weeklyAmount || 0) * 52 / 12;
-  if (bill.frequency === "yearly") {
-    const lp = bill.payments?.[0];
-    return lp ? lp.amount / 12 : 0;
-  }
-  if (bill.frequency === "bimonthly") {
-    const lp = bill.payments?.[0];
-    return lp ? lp.amount / 2 : 0;
-  }
-  return bill.payments?.[0]?.amount || 0;
+  const lp = getLatestPayment(bill);
+  if (bill.frequency === "yearly") return lp ? lp.amount / 12 : 0;
+  if (bill.frequency === "bimonthly") return lp ? lp.amount / 2 : 0;
+  return lp?.amount || 0;
 }
 
 function getMonthKey(d: Date) {
