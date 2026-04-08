@@ -32,7 +32,9 @@ export interface Bill {
   name: string;
   category: "agua" | "luz" | "internet" | "gas" | "telefone" | "seguros";
   paymentDay: number;
-  frequency: "monthly" | "bimonthly" | "yearly";
+  frequency: "weekly" | "monthly" | "bimonthly" | "yearly";
+  weeklyAmount?: number;
+  dayOfWeek?: number; // 0=Monday...6=Sunday
   annualAmount?: number;
   monthlyEquivalent?: number;
   paymentMonth?: number;
