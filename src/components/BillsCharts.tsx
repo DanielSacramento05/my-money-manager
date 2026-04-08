@@ -57,7 +57,7 @@ interface ChartData {
 
 interface Props { bills: Bill[] }
 
-export default function BillsCharts({ bills }: Props) {
+export function useBillsChartData(bills: Bill[]): ChartData | null {
   const activeCats = [...new Set(bills.map((b) => b.category))];
   const now = new Date();
   const currentMonthKey = getMonthKey(now);
