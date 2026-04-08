@@ -68,21 +68,29 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     bills.filter((b) => b.frequency !== "weekly").forEach((b) => {
       (b.payments || []).forEach((p) => {
         if (b.frequency === "bimonthly") {
-          // Split bimonthly payment across payment month and previous month
           const half = p.amount / 2;
           const [year, month] = p.month.split("-").map(Number);
           const payMonth = p.month;
-          const prevDate = new Date(year, month - 2); // month-1 for 0-index, -1 for previous
+          const prevDate = new Date(year, month - 2);
           const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
           [payMonth, prevMonth].forEach((m) => {
             if (!map.has(m)) map.set(m, {});
             map.get(m)![b.category] = (map.get(m)![b.category] || 0) + half;
           });
+        } else if (b.frequency === "yearly") {
+          // Spread yearly payment across 12 months
+          const monthly = p.amount / 12;
+          const [year, month] = p.month.split("-").map(Number);
+          for (let i = 0; i < 12; i++) {
+            const d = new Date(year, month - 1 + i);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            if (!map.has(key)) map.set(key, {});
+            map.get(key)![b.category] = (map.get(key)![b.category] || 0) + monthly;
+          }
         } else {
           if (!map.has(p.month)) map.set(p.month, {});
           const entry = map.get(p.month)!;
-          const amt = b.frequency === "yearly" ? p.amount / 12 : p.amount;
-          entry[b.category] = (entry[b.category] || 0) + amt;
+          entry[b.category] = (entry[b.category] || 0) + p.amount;
         }
       });
     });
