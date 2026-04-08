@@ -27,6 +27,22 @@ export interface SavingsAccount {
   interestRate: number;
 }
 
+export interface Bill {
+  id: string;
+  name: string;
+  category: "agua" | "luz" | "internet" | "gas" | "telefone" | "seguros";
+  paymentDay: number;
+  payments: BillPayment[];
+}
+
+export interface BillPayment {
+  id: string;
+  billId: string;
+  month: string; // YYYY-MM
+  amount: number;
+  paid: boolean;
+}
+
 export interface Transaction {
   id: string;
   description: string;
@@ -36,4 +52,4 @@ export interface Transaction {
   date: string;
 }
 
-export type TabType = "dashboard" | "subscriptions" | "credits" | "savings" | "transactions";
+export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions";

@@ -1,0 +1,217 @@
+import { useState } from "react";
+import type { Bill, BillPayment } from "@/types/finance";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
+
+const CATEGORIES = [
+  { value: "agua", label: "Água", icon: Droplets },
+  { value: "luz", label: "Luz", icon: Zap },
+  { value: "internet", label: "Internet", icon: Wifi },
+  { value: "gas", label: "Gás", icon: Flame },
+  { value: "telefone", label: "Telefone", icon: Phone },
+  { value: "seguros", label: "Seguros", icon: ShieldCheck },
+] as const;
+
+function getCategoryInfo(category: string) {
+  return CATEGORIES.find((c) => c.value === category) || CATEGORIES[0];
+}
+
+function getMonthLabel(month: string) {
+  const [year, m] = month.split("-");
+  const date = new Date(parseInt(year), parseInt(m) - 1);
+  return date.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+}
+
+function getCurrentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+interface Props {
+  bills: Bill[];
+  onAdd: (bill: Omit<Bill, "id" | "payments">) => void;
+  onRemove: (id: string) => void;
+  onAddPayment: (billId: string, payment: { month: string; amount: number; paid: boolean }) => void;
+  onRemovePayment: (billId: string, paymentId: string) => void;
+}
+
+export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
+  const [openAdd, setOpenAdd] = useState(false);
+  const [expandedBill, setExpandedBill] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "" });
+  const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
+  const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name || !form.paymentDay) return;
+    onAdd({ ...form, paymentDay: parseInt(form.paymentDay) });
+    setForm({ name: "", category: "agua", paymentDay: "" });
+    setOpenAdd(false);
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paymentDialogBill || !paymentForm.amount) return;
+    onAddPayment(paymentDialogBill, {
+      month: paymentForm.month,
+      amount: parseFloat(paymentForm.amount),
+      paid: true,
+    });
+    setPaymentForm({ month: getCurrentMonth(), amount: "" });
+    setPaymentDialogBill(null);
+  };
+
+  // Group bills by category
+  const grouped = CATEGORIES.map((cat) => ({
+    ...cat,
+    bills: bills.filter((b) => b.category === cat.value),
+  })).filter((g) => g.bills.length > 0);
+
+  const totalMonthly = bills.reduce((sum, b) => {
+    const lastPayment = b.payments?.[0];
+    return sum + (lastPayment?.amount || 0);
+  }, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-display font-bold">Contas Fixas</h1>
+          <p className="text-muted-foreground mt-1">Água, luz, gás, internet, telefone e seguros</p>
+        </div>
+        <Dialog open={openAdd} onOpenChange={setOpenAdd}>
+          <DialogTrigger asChild>
+            <Button><Plus className="h-4 w-4 mr-2" />Adicionar</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Nova Conta Fixa</DialogTitle></DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input placeholder="Nome (ex: EDP Comercial)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as Bill["category"] })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: e.target.value })} />
+              <Button type="submit" className="w-full">Guardar</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Summary */}
+      {bills.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-sm text-muted-foreground">Último mês registado (total)</p>
+            <p className="text-2xl font-display font-bold">{fmt(totalMonthly)}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Payment dialog */}
+      <Dialog open={!!paymentDialogBill} onOpenChange={(open) => !open && setPaymentDialogBill(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Registar Pagamento</DialogTitle></DialogHeader>
+          <form onSubmit={handlePaymentSubmit} className="space-y-4">
+            <div>
+              <label className="text-sm text-muted-foreground">Mês</label>
+              <Input type="month" value={paymentForm.month} onChange={(e) => setPaymentForm({ ...paymentForm, month: e.target.value })} />
+            </div>
+            <Input placeholder="Valor pago (€)" type="number" step="0.01" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} />
+            <Button type="submit" className="w-full">Guardar Pagamento</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {bills.length === 0 ? (
+        <Card><CardContent className="p-8 text-center text-muted-foreground">Sem contas fixas. Adiciona a primeira!</CardContent></Card>
+      ) : (
+        <div className="space-y-6">
+          {grouped.map(({ value, label, icon: Icon, bills: categoryBills }) => (
+            <div key={value} className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                <Icon className="h-4 w-4" />
+                {label}
+              </div>
+              <div className="grid gap-2">
+                {categoryBills.map((bill) => {
+                  const isExpanded = expandedBill === bill.id;
+                  const sortedPayments = [...(bill.payments || [])].sort((a, b) => b.month.localeCompare(a.month));
+                  const lastPayment = sortedPayments[0];
+
+                  return (
+                    <Card key={bill.id} className="animate-fade-in">
+                      <CardContent className="p-0">
+                        <div className="p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div>
+                              <p className="font-semibold">{bill.name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                Dia {bill.paymentDay}
+                                {lastPayment && (
+                                  <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
+                              <Plus className="h-3 w-3 mr-1" />Pagamento
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                              {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => onRemove(bill.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {isExpanded && sortedPayments.length > 0 && (
+                          <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
+                            {sortedPayments.map((p) => (
+                              <div key={p.id} className="flex items-center justify-between text-sm">
+                                <span className="capitalize">{getMonthLabel(p.month)}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">{fmt(p.amount)}</span>
+                                  <Badge variant={p.paid ? "default" : "destructive"} className="text-xs">
+                                    {p.paid ? "Pago" : "Pendente"}
+                                  </Badge>
+                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, p.id)}>
+                                    <Trash2 className="h-3 w-3 text-destructive" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {isExpanded && sortedPayments.length === 0 && (
+                          <div className="border-t px-4 py-3 bg-muted/30">
+                            <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
