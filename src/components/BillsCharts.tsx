@@ -38,6 +38,23 @@ function getMonthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+interface ChartData {
+  currentTotal: number;
+  avgMonthly: number;
+  monthChange: number;
+  categoryBars: { category: string; label: string; current: number; avg: number; change: number; color: string }[];
+  maxCategoryValue: number;
+  stackedData: Record<string, any>[];
+  activeCats: string[];
+  chartConfig: Record<string, any>;
+  heatmapData: { category: string; label: string; values: number[] }[];
+  sortedMonths: string[];
+  heatMonthLabels: string[];
+  heatMin: number;
+  heatMax: number;
+  heatColor: (value: number) => string;
+}
+
 interface Props { bills: Bill[] }
 
 export default function BillsCharts({ bills }: Props) {
