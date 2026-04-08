@@ -220,20 +220,52 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                         {isExpanded && sortedPayments.length > 0 && (
                           <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
                             <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
-                            {sortedPayments.map((p) => (
-                              <div key={p.id} className="flex items-center justify-between text-sm">
-                                <span className="capitalize">{getMonthLabel(p.month)}</span>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium">{fmt(p.amount)}</span>
-                                  <Badge variant={p.paid ? "default" : "destructive"} className="text-xs">
-                                    {p.paid ? "Pago" : "Pendente"}
-                                  </Badge>
-                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, p.id)}>
-                                    <Trash2 className="h-3 w-3 text-destructive" />
-                                  </Button>
+                            {bill.frequency === "yearly" ? (
+                              sortedPayments.flatMap((p) => {
+                                const monthly = Math.round((p.amount / 12) * 100) / 100;
+                                const [year, month] = p.month.split("-").map(Number);
+                                return Array.from({ length: 12 }, (_, i) => {
+                                  const d = new Date(year, month - 1 + i);
+                                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                  const now = new Date();
+                                  const currentKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+                                  const isPast = key <= currentKey;
+                                  return { key, label: getMonthLabel(key), amount: monthly, isPast, paymentId: p.id, isFirst: i === 0 };
+                                });
+                              })
+                              .sort((a, b) => b.key.localeCompare(a.key))
+                              .map((entry) => (
+                                <div key={entry.key} className="flex items-center justify-between text-sm">
+                                  <span className="capitalize">{entry.label}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">{fmt(entry.amount)}</span>
+                                    <Badge variant={entry.isPast ? "default" : "secondary"} className="text-xs">
+                                      {entry.isPast ? "Pago" : "Futuro"}
+                                    </Badge>
+                                    {entry.isFirst && (
+                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                        <Trash2 className="h-3 w-3 text-destructive" />
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
+                              ))
+                            ) : (
+                              sortedPayments.map((p) => (
+                                <div key={p.id} className="flex items-center justify-between text-sm">
+                                  <span className="capitalize">{getMonthLabel(p.month)}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">{fmt(p.amount)}</span>
+                                    <Badge variant={p.paid ? "default" : "destructive"} className="text-xs">
+                                      {p.paid ? "Pago" : "Pendente"}
+                                    </Badge>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, p.id)}>
+                                      <Trash2 className="h-3 w-3 text-destructive" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
                           </div>
                         )}
                         {isExpanded && sortedPayments.length === 0 && (
