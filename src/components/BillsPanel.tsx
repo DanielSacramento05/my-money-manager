@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import BillsCharts from "./BillsCharts";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
@@ -134,7 +135,8 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
   }, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 min-w-0 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold">Contas Fixas</h1>
@@ -423,6 +425,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
           ))}
         </div>
       )}
+      </div>
+
+      {/* Right side: Charts */}
+      <aside className="w-full lg:w-80 xl:w-96 shrink-0">
+        <BillsCharts bills={bills} />
+      </aside>
     </div>
   );
 }
