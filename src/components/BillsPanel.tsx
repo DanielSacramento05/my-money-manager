@@ -130,6 +130,10 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
       const lastPayment = b.payments?.[0];
       return sum + (lastPayment ? lastPayment.amount / 12 : 0);
     }
+    if (b.frequency === "bimonthly") {
+      const lastPayment = b.payments?.[0];
+      return sum + (lastPayment ? lastPayment.amount / 2 : 0);
+    }
     const lastPayment = b.payments?.[0];
     return sum + (lastPayment?.amount || 0);
   }, 0);
@@ -365,6 +369,32 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                       {entry.isPast ? "Pago" : "Futuro"}
                                     </Badge>
                                     {entry.isFirst && (
+                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                        <Trash2 className="h-3 w-3 text-destructive" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))
+                            ) : bill.frequency === "bimonthly" ? (
+                              sortedPayments.flatMap((p) => {
+                                const half = Math.round((p.amount / 2) * 100) / 100;
+                                const [year, month] = p.month.split("-").map(Number);
+                                // Payment month = current month, also covers previous month
+                                return [0, -1].map((offset) => {
+                                  const d = new Date(year, month - 1 + offset);
+                                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                                  return { key, label: getMonthLabel(key), amount: half, paymentId: p.id, isPaymentMonth: offset === 0 };
+                                });
+                              })
+                              .sort((a, b) => b.key.localeCompare(a.key))
+                              .map((entry) => (
+                                <div key={entry.key} className="flex items-center justify-between text-sm">
+                                  <span className="capitalize">{entry.label}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">{fmt(entry.amount)}</span>
+                                    <Badge variant="default" className="text-xs">Pago</Badge>
+                                    {entry.isPaymentMonth && (
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
                                         <Trash2 className="h-3 w-3 text-destructive" />
                                       </Button>
