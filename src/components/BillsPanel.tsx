@@ -47,10 +47,11 @@ interface Props {
   onAddPayment: (billId: string, payment: { month: string; amount: number; paid: boolean }) => void;
   onRemovePayment: (billId: string, paymentId: string) => void;
   onTopup: (billId: string, amount: number) => void;
+  onRemoveTopup: (billId: string, topupId: string) => void;
   onUpdateBalance: (billId: string, balance: number) => void;
 }
 
-export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment, onTopup, onUpdateBalance }: Props) {
+export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment, onTopup, onRemoveTopup, onUpdateBalance }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
   const [form, setForm] = useState({
