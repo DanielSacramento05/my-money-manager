@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Bill, BillPayment } from "@/types/finance";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,9 +19,15 @@ const CATEGORIES = [
   { value: "seguros", label: "Seguros", icon: ShieldCheck },
 ] as const;
 
-function getCategoryInfo(category: string) {
-  return CATEGORIES.find((c) => c.value === category) || CATEGORIES[0];
-}
+const DAYS_OF_WEEK = [
+  { value: 0, label: "Segunda-feira" },
+  { value: 1, label: "Terça-feira" },
+  { value: 2, label: "Quarta-feira" },
+  { value: 3, label: "Quinta-feira" },
+  { value: 4, label: "Sexta-feira" },
+  { value: 5, label: "Sábado" },
+  { value: 6, label: "Domingo" },
+];
 
 function getMonthLabel(month: string) {
   const [year, m] = month.split("-");
@@ -45,20 +51,43 @@ interface Props {
 export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", category: "agua" as Bill["category"], paymentDay: "", frequency: "monthly" as "monthly" | "bimonthly" | "yearly", paymentMonth: "" });
+  const [form, setForm] = useState({
+    name: "",
+    category: "agua" as Bill["category"],
+    paymentDay: "",
+    frequency: "monthly" as "weekly" | "monthly" | "bimonthly" | "yearly",
+    paymentMonth: "",
+    weeklyAmount: "",
+    dayOfWeek: "1", // Tuesday default
+  });
   const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
   const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.paymentDay) return;
-    if (form.frequency === "yearly" && !form.paymentMonth) return;
-    onAdd({
-      ...form,
-      paymentDay: parseInt(form.paymentDay),
-      paymentMonth: form.frequency === "yearly" ? parseInt(form.paymentMonth) : undefined,
-    });
-    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", paymentMonth: "" });
+    if (!form.name) return;
+    if (form.frequency === "weekly") {
+      if (!form.weeklyAmount) return;
+      onAdd({
+        name: form.name,
+        category: form.category,
+        paymentDay: 0,
+        frequency: "weekly",
+        weeklyAmount: parseFloat(form.weeklyAmount),
+        dayOfWeek: parseInt(form.dayOfWeek),
+      });
+    } else {
+      if (!form.paymentDay) return;
+      if (form.frequency === "yearly" && !form.paymentMonth) return;
+      onAdd({
+        name: form.name,
+        category: form.category,
+        paymentDay: parseInt(form.paymentDay),
+        frequency: form.frequency,
+        paymentMonth: form.frequency === "yearly" ? parseInt(form.paymentMonth) : undefined,
+      });
+    }
+    setForm({ name: "", category: "agua", paymentDay: "", frequency: "monthly", paymentMonth: "", weeklyAmount: "", dayOfWeek: "1" });
     setOpenAdd(false);
   };
 
@@ -74,13 +103,15 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
     setPaymentDialogBill(null);
   };
 
-  // Group bills by category
   const grouped = CATEGORIES.map((cat) => ({
     ...cat,
     bills: bills.filter((b) => b.category === cat.value),
   })).filter((g) => g.bills.length > 0);
 
   const totalMonthly = bills.reduce((sum, b) => {
+    if (b.frequency === "weekly") {
+      return sum + (b.weeklyAmount ? b.weeklyAmount * 52 / 12 : 0);
+    }
     if (b.frequency === "yearly") {
       const lastPayment = b.payments?.[0];
       return sum + (lastPayment ? lastPayment.amount / 12 : 0);
@@ -112,44 +143,59 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as "monthly" | "bimonthly" | "yearly" })}>
+              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as typeof form.frequency })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="weekly">Semanal</SelectItem>
                   <SelectItem value="monthly">Mensal</SelectItem>
                   <SelectItem value="bimonthly">Bimensal</SelectItem>
                   <SelectItem value="yearly">Anual</SelectItem>
                 </SelectContent>
               </Select>
-              {form.frequency === "yearly" && (
-                <Select value={form.paymentMonth} onValueChange={(v) => setForm({ ...form, paymentMonth: v })}>
-                  <SelectTrigger><SelectValue placeholder="Mês de pagamento" /></SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 12 }, (_, i) => {
-                      const date = new Date(2024, i);
-                      const label = date.toLocaleDateString("pt-PT", { month: "long" });
-                      return <SelectItem key={i + 1} value={String(i + 1)} className="capitalize">{label}</SelectItem>;
-                    })}
-                  </SelectContent>
-                </Select>
+              {form.frequency === "weekly" ? (
+                <>
+                  <Input placeholder="Valor semanal (€)" type="number" step="0.01" value={form.weeklyAmount} onChange={(e) => setForm({ ...form, weeklyAmount: e.target.value })} />
+                  <Select value={form.dayOfWeek} onValueChange={(v) => setForm({ ...form, dayOfWeek: v })}>
+                    <SelectTrigger><SelectValue placeholder="Dia da semana" /></SelectTrigger>
+                    <SelectContent>
+                      {DAYS_OF_WEEK.map((d) => (
+                        <SelectItem key={d.value} value={String(d.value)}>{d.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
+              ) : (
+                <>
+                  {form.frequency === "yearly" && (
+                    <Select value={form.paymentMonth} onValueChange={(v) => setForm({ ...form, paymentMonth: v })}>
+                      <SelectTrigger><SelectValue placeholder="Mês de pagamento" /></SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 12 }, (_, i) => {
+                          const date = new Date(2024, i);
+                          const label = date.toLocaleDateString("pt-PT", { month: "long" });
+                          return <SelectItem key={i + 1} value={String(i + 1)} className="capitalize">{label}</SelectItem>;
+                        })}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: e.target.value })} />
+                </>
               )}
-              <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: e.target.value })} />
               <Button type="submit" className="w-full">Guardar</Button>
             </form>
           </DialogContent>
         </Dialog>
       </div>
 
-      {/* Summary */}
       {bills.length > 0 && (
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Último mês registado (total)</p>
+            <p className="text-sm text-muted-foreground">Estimativa mensal (total)</p>
             <p className="text-2xl font-display font-bold">{fmt(totalMonthly)}</p>
           </CardContent>
         </Card>
       )}
 
-      {/* Payment dialog */}
       <Dialog open={!!paymentDialogBill} onOpenChange={(open) => !open && setPaymentDialogBill(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Registar Pagamento</DialogTitle></DialogHeader>
@@ -179,6 +225,9 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                   const isExpanded = expandedBill === bill.id;
                   const sortedPayments = [...(bill.payments || [])].sort((a, b) => b.month.localeCompare(a.month));
                   const lastPayment = sortedPayments[0];
+                  const dayLabel = bill.frequency === "weekly" && bill.dayOfWeek !== undefined
+                    ? DAYS_OF_WEEK[bill.dayOfWeek]?.label
+                    : null;
 
                   return (
                     <Card key={bill.id} className="animate-fade-in">
@@ -188,39 +237,51 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                             <div>
                               <p className="font-semibold">{bill.name}</p>
                               <p className="text-sm text-muted-foreground">
-                                Dia {bill.paymentDay}
-                                {bill.frequency === "yearly" && (() => {
-                                  const lp = (bill.payments || [])[0];
-                                  const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "long" }) : null;
-                                  return lp ? (
-                                    <><> · </>{monthLabel && <span className="capitalize">{monthLabel}</span>}{monthLabel && " · "}{fmt(lp.amount)}/ano ({fmt(Math.round(lp.amount / 12 * 100) / 100)}/mês)</>
-                                  ) : monthLabel ? (
-                                    <> · <span className="capitalize">{monthLabel}</span></>
-                                  ) : null;
-                                })()}
-                                {bill.frequency === "bimonthly" && lastPayment && (
-                                  <> · Bimensal</>
-                                )}
-                                {lastPayment && (
-                                  <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
+                                {bill.frequency === "weekly" ? (
+                                  <>
+                                    {dayLabel} · {fmt(bill.weeklyAmount || 0)}/semana ({fmt((bill.weeklyAmount || 0) * 52 / 12)}/mês)
+                                  </>
+                                ) : (
+                                  <>
+                                    Dia {bill.paymentDay}
+                                    {bill.frequency === "yearly" && (() => {
+                                      const lp = (bill.payments || [])[0];
+                                      const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "long" }) : null;
+                                      return lp ? (
+                                        <><> · </>{monthLabel && <span className="capitalize">{monthLabel}</span>}{monthLabel && " · "}{fmt(lp.amount)}/ano ({fmt(Math.round(lp.amount / 12 * 100) / 100)}/mês)</>
+                                      ) : monthLabel ? (
+                                        <> · <span className="capitalize">{monthLabel}</span></>
+                                      ) : null;
+                                    })()}
+                                    {bill.frequency === "bimonthly" && lastPayment && (
+                                      <> · Bimensal</>
+                                    )}
+                                    {lastPayment && bill.frequency !== "yearly" && (
+                                      <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
+                                    )}
+                                  </>
                                 )}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
-                              <Plus className="h-3 w-3 mr-1" />Pagamento
-                            </Button>
-                            <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
-                              {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                            </Button>
+                            {bill.frequency !== "weekly" && (
+                              <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
+                                <Plus className="h-3 w-3 mr-1" />Pagamento
+                              </Button>
+                            )}
+                            {bill.frequency !== "weekly" && (
+                              <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                              </Button>
+                            )}
                             <Button variant="ghost" size="icon" onClick={() => onRemove(bill.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
                         </div>
 
-                        {isExpanded && sortedPayments.length > 0 && (
+                        {isExpanded && bill.frequency !== "weekly" && sortedPayments.length > 0 && (
                           <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
                             <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
                             {bill.frequency === "yearly" ? (
@@ -271,7 +332,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                             )}
                           </div>
                         )}
-                        {isExpanded && sortedPayments.length === 0 && (
+                        {isExpanded && bill.frequency !== "weekly" && sortedPayments.length === 0 && (
                           <div className="border-t px-4 py-3 bg-muted/30">
                             <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
                           </div>
