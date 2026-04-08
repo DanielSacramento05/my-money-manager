@@ -126,9 +126,11 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     return { month: label, monthKey: month, total: Math.round(total * 100) / 100, ...combined };
   }), [sortedMonths, monthMap, weeklyMonthly]);
 
-  // Current month total & previous month
-  const currentTotal = bills.reduce((s, b) => s + getMonthlyEquivalent(b), 0);
-  const prevMonthData = stackedData.length >= 2 ? stackedData[stackedData.length - 2] : null;
+  // Current month total from actual stacked data, previous month for comparison
+  const currentMonthStacked = stackedData.find((d) => d.monthKey === currentMonthKey);
+  const currentTotal = currentMonthStacked?.total || 0;
+  const currentIdx = stackedData.findIndex((d) => d.monthKey === currentMonthKey);
+  const prevMonthData = currentIdx > 0 ? stackedData[currentIdx - 1] : (stackedData.length >= 2 ? stackedData[stackedData.length - 2] : null);
   const prevTotal = prevMonthData?.total || 0;
   const monthChange = prevTotal > 0 ? ((currentTotal - prevTotal) / prevTotal) * 100 : 0;
 
