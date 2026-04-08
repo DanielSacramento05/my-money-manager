@@ -122,20 +122,19 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
     bills: bills.filter((b) => b.category === cat.value),
   })).filter((g) => g.bills.length > 0);
 
+  const getLatestPayment = (b: Bill) => {
+    if (!b.payments || b.payments.length === 0) return null;
+    return [...b.payments].sort((a, b) => b.month.localeCompare(a.month))[0];
+  };
+
   const totalMonthly = bills.reduce((sum, b) => {
     if (b.frequency === "weekly") {
       return sum + (b.weeklyAmount ? b.weeklyAmount * 52 / 12 : 0);
     }
-    if (b.frequency === "yearly") {
-      const lastPayment = b.payments?.[0];
-      return sum + (lastPayment ? lastPayment.amount / 12 : 0);
-    }
-    if (b.frequency === "bimonthly") {
-      const lastPayment = b.payments?.[0];
-      return sum + (lastPayment ? lastPayment.amount / 2 : 0);
-    }
-    const lastPayment = b.payments?.[0];
-    return sum + (lastPayment?.amount || 0);
+    const lp = getLatestPayment(b);
+    if (b.frequency === "yearly") return sum + (lp ? lp.amount / 12 : 0);
+    if (b.frequency === "bimonthly") return sum + (lp ? lp.amount / 2 : 0);
+    return sum + (lp?.amount || 0);
   }, 0);
 
   return (
