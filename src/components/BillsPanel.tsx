@@ -271,59 +271,59 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                       return (
                         <Card key={bill.id} className="animate-fade-in">
                           <CardContent className="p-0">
-                            <div className="p-3 space-y-1.5">
-                              <div className="flex items-center justify-between gap-2">
+                            <div className="p-2.5 flex items-center justify-between gap-1">
+                              <div className="min-w-0 flex-1">
                                 <p className="font-semibold text-sm truncate">{bill.name}</p>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
-                                    {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                                  </Button>
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(bill.id)}>
-                                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                                  </Button>
-                                </div>
-                              </div>
-                              <p className="text-xs text-muted-foreground">
-                                {bill.frequency === "weekly" ? (
-                                  <>{dayLabel} · {fmt(bill.weeklyAmount || 0)}/sem</>
-                                ) : (
-                                  <>
-                                    Dia {bill.paymentDay}
-                                    {bill.frequency === "yearly" && (() => {
-                                      const lp = sortedPayments[0];
-                                      const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "short" }) : null;
-                                      if (lp && monthLabel) return <> · {monthLabel} · {fmt(lp.amount / 12)}/mês</>;
-                                      if (lp) return <> · {fmt(lp.amount / 12)}/mês</>;
-                                      if (monthLabel) return <> · {monthLabel}</>;
-                                      return null;
-                                    })()}
-                                    {bill.frequency === "bimonthly" && lastPayment && (
-                                      <> · Bimensal · {fmt(lastPayment.amount / 2)}/mês</>
-                                    )}
-                                    {bill.frequency === "monthly" && lastPayment && (
-                                      <> · {fmt(lastPayment.amount)}</>
-                                    )}
-                                  </>
-                                )}
-                              </p>
-                              {bill.frequency === "weekly" && (
-                                <div className="flex items-center gap-1.5">
-                                  <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
-                                  <span className="text-xs font-medium">{fmt(bill.balance || 0)}</span>
-                                  {weeksRemaining !== null && weeksRemaining <= 2 && (
-                                    <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Carregar</Badge>
+                                <p className="text-[11px] text-muted-foreground leading-tight">
+                                  {bill.frequency === "weekly" ? (
+                                    <>{dayLabel} · {fmt(bill.weeklyAmount || 0)}/sem</>
+                                  ) : (
+                                    <>
+                                      Dia {bill.paymentDay}
+                                      {bill.frequency === "yearly" && (() => {
+                                        const lp = sortedPayments[0];
+                                        const monthLabel = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1).toLocaleDateString("pt-PT", { month: "short" }) : null;
+                                        if (lp && monthLabel) return <> · {monthLabel} · {fmt(lp.amount / 12)}/mês</>;
+                                        if (lp) return <> · {fmt(lp.amount / 12)}/mês</>;
+                                        if (monthLabel) return <> · {monthLabel}</>;
+                                        return null;
+                                      })()}
+                                      {bill.frequency === "bimonthly" && lastPayment && (
+                                        <> · Bimensal · {fmt(lastPayment.amount / 2)}/mês</>
+                                      )}
+                                      {bill.frequency === "monthly" && lastPayment && (
+                                        <> · {fmt(lastPayment.amount)}</>
+                                      )}
+                                    </>
                                   )}
-                                </div>
-                              )}
-                              {bill.frequency === "weekly" ? (
-                                <Button variant="outline" size="sm" className="w-full h-8 text-xs" onClick={() => setTopupDialogBill(bill.id)}>
-                                  <Plus className="h-3.5 w-3.5 mr-1.5" />Carregar Saldo
+                                </p>
+                                {bill.frequency === "weekly" && (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <Wallet className="h-3 w-3 text-muted-foreground" />
+                                    <span className="text-[11px] font-medium">{fmt(bill.balance || 0)}</span>
+                                    {weeksRemaining !== null && weeksRemaining <= 2 && (
+                                      <Badge variant="destructive" className="text-[9px] px-1 py-0">Carregar</Badge>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {bill.frequency === "weekly" ? (
+                                  <Button variant="outline" size="sm" className="h-7 text-xs px-2.5" onClick={() => setTopupDialogBill(bill.id)}>
+                                    <Plus className="h-3 w-3 mr-1" />Carregar
+                                  </Button>
+                                ) : (
+                                  <Button variant="outline" size="sm" className="h-7 text-xs px-2.5" onClick={() => setPaymentDialogBill(bill.id)}>
+                                    <Plus className="h-3 w-3 mr-1" />Pagamento
+                                  </Button>
+                                )}
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                  {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                                 </Button>
-                              ) : (
-                                <Button variant="outline" size="sm" className="w-full h-8 text-xs" onClick={() => setPaymentDialogBill(bill.id)}>
-                                  <Plus className="h-3.5 w-3.5 mr-1.5" />Registar Pagamento
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(bill.id)}>
+                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
                                 </Button>
-                              )}
+                              </div>
                             </div>
 
                             {isExpanded && bill.frequency !== "weekly" && sortedPayments.length > 0 && (
