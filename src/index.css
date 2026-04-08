@@ -6,50 +6,50 @@
 
 @layer base {
   :root {
-    --background: 150 10% 97%;
-    --foreground: 160 30% 10%;
+    --background: 230 5% 95%;
+    --foreground: 230 24% 23%;
 
     --card: 0 0% 100%;
-    --card-foreground: 160 30% 10%;
+    --card-foreground: 230 24% 23%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 160 30% 10%;
+    --popover-foreground: 230 24% 23%;
 
-    --primary: 158 64% 32%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 150 20% 72%;
+    --primary-foreground: 230 24% 18%;
 
-    --secondary: 155 20% 92%;
-    --secondary-foreground: 160 30% 15%;
+    --secondary: 138 25% 80%;
+    --secondary-foreground: 230 24% 20%;
 
-    --muted: 150 10% 94%;
-    --muted-foreground: 160 10% 45%;
+    --muted: 230 10% 90%;
+    --muted-foreground: 280 10% 45%;
 
-    --accent: 158 50% 45%;
+    --accent: 280 12% 55%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 5 30% 70%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 45%;
-    --success-foreground: 0 0% 100%;
+    --success: 138 25% 75%;
+    --success-foreground: 230 24% 18%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 5 30% 70%;
+    --warning-foreground: 230 24% 18%;
 
-    --border: 150 15% 88%;
-    --input: 150 15% 88%;
-    --ring: 158 64% 32%;
+    --border: 230 10% 85%;
+    --input: 230 10% 85%;
+    --ring: 150 20% 72%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 160 20% 98%;
-    --sidebar-foreground: 160 30% 20%;
-    --sidebar-primary: 158 64% 32%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 155 20% 92%;
-    --sidebar-accent-foreground: 160 30% 15%;
-    --sidebar-border: 150 15% 90%;
-    --sidebar-ring: 158 64% 32%;
+    --sidebar-background: 230 24% 23%;
+    --sidebar-foreground: 150 20% 90%;
+    --sidebar-primary: 150 20% 72%;
+    --sidebar-primary-foreground: 230 24% 18%;
+    --sidebar-accent: 138 25% 80%;
+    --sidebar-accent-foreground: 230 24% 20%;
+    --sidebar-border: 230 20% 30%;
+    --sidebar-ring: 150 20% 72%;
   }
 }
 
