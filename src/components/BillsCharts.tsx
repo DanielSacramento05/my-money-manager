@@ -117,8 +117,6 @@ export default function BillsCharts({ bills }: Props) {
 
   const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
 
-  const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
-
   return (
     <div className="space-y-4">
       {/* Category distribution */}
