@@ -302,7 +302,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                     <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
                                     <span className="text-xs font-medium">{fmt(bill.balance || 0)}</span>
                                     {weeksRemaining !== null && weeksRemaining <= 2 && (
-                                      <Badge variant="destructive" className="text-[10px] px-1 py-0">Carregar</Badge>
+                                      <Badge variant="destructive" className="text-xs px-1 py-0">Carregar</Badge>
                                     )}
                                   </div>
                                 )}
@@ -328,7 +328,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
 
                             {isExpanded && bill.frequency !== "weekly" && sortedPayments.length > 0 && (
                               <div className="border-t px-2.5 py-2 space-y-1 bg-muted/30">
-                                <p className="text-[10px] font-medium text-muted-foreground uppercase">Histórico</p>
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Histórico</p>
                                 {bill.frequency === "yearly" ? (
                                   sortedPayments.flatMap((p) => {
                                     const monthly = Math.round((p.amount / 12) * 100) / 100;
@@ -344,16 +344,16 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   })
                                   .sort((a, b) => b.key.localeCompare(a.key))
                                   .map((entry) => (
-                                    <div key={entry.key} className="flex items-center justify-between text-[11px]">
+                                    <div key={entry.key} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{entry.label}</span>
                                       <div className="flex items-center gap-1">
                                         <span className="font-medium">{fmt(entry.amount)}</span>
-                                        <Badge variant={entry.isPast ? "default" : "secondary"} className="text-[9px] px-1 py-0">
+                                        <Badge variant={entry.isPast ? "default" : "secondary"} className="text-[10px] px-1 py-0">
                                           {entry.isPast ? "Pago" : "Futuro"}
                                         </Badge>
                                         {entry.isFirst && (
-                                          <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                            <Trash2 className="h-2 w-2 text-destructive" />
+                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                            <Trash2 className="h-3 w-3 text-destructive" />
                                           </Button>
                                         )}
                                       </div>
@@ -371,14 +371,14 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   })
                                   .sort((a, b) => b.key.localeCompare(a.key))
                                   .map((entry) => (
-                                    <div key={entry.key} className="flex items-center justify-between text-[11px]">
+                                    <div key={entry.key} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{entry.label}</span>
                                       <div className="flex items-center gap-1">
                                         <span className="font-medium">{fmt(entry.amount)}</span>
-                                        <Badge variant="default" className="text-[9px] px-1 py-0">Pago</Badge>
+                                        <Badge variant="default" className="text-[10px] px-1 py-0">Pago</Badge>
                                         {entry.isPaymentMonth && (
-                                          <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                            <Trash2 className="h-2 w-2 text-destructive" />
+                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
+                                            <Trash2 className="h-3 w-3 text-destructive" />
                                           </Button>
                                         )}
                                       </div>
@@ -386,15 +386,15 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   ))
                                 ) : (
                                   sortedPayments.map((p) => (
-                                    <div key={p.id} className="flex items-center justify-between text-[11px]">
+                                    <div key={p.id} className="flex items-center justify-between text-sm">
                                       <span className="capitalize">{getMonthLabel(p.month)}</span>
                                       <div className="flex items-center gap-1">
                                         <span className="font-medium">{fmt(p.amount)}</span>
-                                        <Badge variant={p.paid ? "default" : "destructive"} className="text-[9px] px-1 py-0">
+                                        <Badge variant={p.paid ? "default" : "destructive"} className="text-[10px] px-1 py-0">
                                           {p.paid ? "Pago" : "Pendente"}
                                         </Badge>
-                                        <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => onRemovePayment(bill.id, p.id)}>
-                                          <Trash2 className="h-2 w-2 text-destructive" />
+                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, p.id)}>
+                                          <Trash2 className="h-3 w-3 text-destructive" />
                                         </Button>
                                       </div>
                                     </div>
@@ -404,26 +404,26 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                             )}
                             {isExpanded && bill.frequency !== "weekly" && sortedPayments.length === 0 && (
                               <div className="border-t px-2.5 py-2 bg-muted/30">
-                                <p className="text-[11px] text-muted-foreground">Sem pagamentos registados.</p>
+                                <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
                               </div>
                             )}
                             {isExpanded && bill.frequency === "weekly" && (
                               <div className="border-t px-2.5 py-2 space-y-1 bg-muted/30">
-                                <p className="text-[10px] font-medium text-muted-foreground uppercase">Carregamentos</p>
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Carregamentos</p>
                                 {(bill.topups || []).length > 0 ? (
                                   [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
-                                    <div key={t.id} className="flex items-center justify-between text-[11px]">
+                                    <div key={t.id} className="flex items-center justify-between text-sm">
                                       <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</span>
                                       <div className="flex items-center gap-1">
                                         <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
-                                        <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => onRemoveTopup(bill.id, t.id)}>
-                                          <Trash2 className="h-2 w-2 text-destructive" />
+                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemoveTopup(bill.id, t.id)}>
+                                          <Trash2 className="h-3 w-3 text-destructive" />
                                         </Button>
                                       </div>
                                     </div>
                                   ))
                                 ) : (
-                                  <p className="text-[11px] text-muted-foreground">Sem carregamentos.</p>
+                                  <p className="text-sm text-muted-foreground">Sem carregamentos.</p>
                                 )}
                               </div>
                             )}
