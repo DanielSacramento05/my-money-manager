@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import BillsCharts from "./BillsCharts";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
