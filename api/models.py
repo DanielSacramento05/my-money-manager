@@ -80,9 +80,14 @@ class Bill(db.Model):
     payment_day = db.Column(db.Integer, nullable=False)  # 1-31
     frequency = db.Column(db.String(20), nullable=False, default="monthly")  # monthly | bimonthly | yearly
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
+    payment_month = db.Column(db.Integer, nullable=True)  # 1-12, for yearly bills
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
 
     def to_dict(self):
+        month_label = None
+        if self.frequency == "yearly" and self.payment_month:
+            from datetime import date
+            month_label = date(2024, self.payment_month, 1).strftime("%B")
         return {
             "id": self.id,
             "name": self.name,
@@ -91,6 +96,8 @@ class Bill(db.Model):
             "frequency": self.frequency,
             "annualAmount": self.annual_amount,
             "monthlyEquivalent": round(self.annual_amount / 12, 2) if self.frequency == "yearly" and self.annual_amount else None,
+            "paymentMonth": self.payment_month,
+            "paymentMonthLabel": month_label,
             "payments": [p.to_dict() for p in self.payments],
         }
 
