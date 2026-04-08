@@ -167,16 +167,16 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
 
   const maxCategoryValue = Math.max(...categoryBars.map((c) => Math.max(c.current, c.avg)), 1);
 
-  // Heatmap data
+  // Heatmap data - 12 months
   const heatmapData = useMemo(() => {
     return activeCats.map((cat) => {
-      const values = sortedMonths.map((m) => {
+      const values = heatmapMonths.map((m) => {
         const entry = monthMap.get(m) || {};
         return (entry[cat] || 0) + (weeklyMonthly[cat] || 0);
       });
       return { category: cat, label: CATEGORY_LABELS[cat], values };
     });
-  }, [activeCats, sortedMonths, monthMap, weeklyMonthly]);
+  }, [activeCats, heatmapMonths, monthMap, weeklyMonthly]);
 
   const allHeatValues = heatmapData.flatMap((d) => d.values).filter((v) => v > 0);
   const heatMin = Math.min(...allHeatValues, 0);
@@ -194,7 +194,7 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     activeCats.map((cat) => [cat, { label: CATEGORY_LABELS[cat], color: CATEGORY_COLORS[cat] }])
   );
 
-  const heatMonthLabels = sortedMonths.map((m) => {
+  const heatMonthLabels = heatmapMonths.map((m) => {
     const [year, mo] = m.split("-");
     return new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
   });
