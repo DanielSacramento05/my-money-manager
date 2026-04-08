@@ -63,6 +63,8 @@ export default function Index() {
             onRemove={data.removeBill}
             onAddPayment={data.addBillPayment}
             onRemovePayment={data.removeBillPayment}
+            onTopup={data.topupBill}
+            onUpdateBalance={data.updateBillBalance}
           />
         )}
         {activeTab === "subscriptions" && (
