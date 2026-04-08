@@ -68,21 +68,29 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     bills.filter((b) => b.frequency !== "weekly").forEach((b) => {
       (b.payments || []).forEach((p) => {
         if (b.frequency === "bimonthly") {
-          // Split bimonthly payment across payment month and previous month
           const half = p.amount / 2;
           const [year, month] = p.month.split("-").map(Number);
           const payMonth = p.month;
-          const prevDate = new Date(year, month - 2); // month-1 for 0-index, -1 for previous
+          const prevDate = new Date(year, month - 2);
           const prevMonth = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
           [payMonth, prevMonth].forEach((m) => {
             if (!map.has(m)) map.set(m, {});
             map.get(m)![b.category] = (map.get(m)![b.category] || 0) + half;
           });
+        } else if (b.frequency === "yearly") {
+          // Spread yearly payment across 12 months
+          const monthly = p.amount / 12;
+          const [year, month] = p.month.split("-").map(Number);
+          for (let i = 0; i < 12; i++) {
+            const d = new Date(year, month - 1 + i);
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            if (!map.has(key)) map.set(key, {});
+            map.get(key)![b.category] = (map.get(key)![b.category] || 0) + monthly;
+          }
         } else {
           if (!map.has(p.month)) map.set(p.month, {});
           const entry = map.get(p.month)!;
-          const amt = b.frequency === "yearly" ? p.amount / 12 : p.amount;
-          entry[b.category] = (entry[b.category] || 0) + amt;
+          entry[b.category] = (entry[b.category] || 0) + p.amount;
         }
       });
     });
@@ -93,14 +101,18 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     return { monthMap: map, weeklyMonthly: weekly };
   }, [bills]);
 
-  const sortedMonths = useMemo(() => {
-    const months = [...monthMap.keys()].sort().slice(-6);
+  // Last 12 months for heatmap, last 6 for charts
+  const allSortedMonths = useMemo(() => {
+    const months = [...monthMap.keys()].sort();
     if (months.length === 0 && Object.keys(weeklyMonthly).length > 0) {
       months.push(currentMonthKey);
       monthMap.set(currentMonthKey, {});
     }
     return months;
   }, [monthMap, weeklyMonthly, currentMonthKey]);
+
+  const sortedMonths = useMemo(() => allSortedMonths.slice(-6), [allSortedMonths]);
+  const heatmapMonths = useMemo(() => allSortedMonths.slice(-12), [allSortedMonths]);
 
   // Stacked bar data with total for line overlay
   const stackedData = useMemo(() => sortedMonths.map((month) => {
@@ -155,16 +167,16 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
 
   const maxCategoryValue = Math.max(...categoryBars.map((c) => Math.max(c.current, c.avg)), 1);
 
-  // Heatmap data
+  // Heatmap data - 12 months
   const heatmapData = useMemo(() => {
     return activeCats.map((cat) => {
-      const values = sortedMonths.map((m) => {
+      const values = heatmapMonths.map((m) => {
         const entry = monthMap.get(m) || {};
         return (entry[cat] || 0) + (weeklyMonthly[cat] || 0);
       });
       return { category: cat, label: CATEGORY_LABELS[cat], values };
     });
-  }, [activeCats, sortedMonths, monthMap, weeklyMonthly]);
+  }, [activeCats, heatmapMonths, monthMap, weeklyMonthly]);
 
   const allHeatValues = heatmapData.flatMap((d) => d.values).filter((v) => v > 0);
   const heatMin = Math.min(...allHeatValues, 0);
@@ -182,7 +194,7 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     activeCats.map((cat) => [cat, { label: CATEGORY_LABELS[cat], color: CATEGORY_COLORS[cat] }])
   );
 
-  const heatMonthLabels = sortedMonths.map((m) => {
+  const heatMonthLabels = heatmapMonths.map((m) => {
     const [year, mo] = m.split("-");
     return new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
   });
