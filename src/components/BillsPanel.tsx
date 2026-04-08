@@ -393,6 +393,27 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                             <p className="text-sm text-muted-foreground">Sem pagamentos registados.</p>
                           </div>
                         )}
+                        {/* Topup history for weekly bills */}
+                        {isExpanded && bill.frequency === "weekly" && (
+                          <div className="border-t px-4 py-3 space-y-2 bg-muted/30">
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Histórico de Carregamentos</p>
+                            {(bill.topups || []).length > 0 ? (
+                              [...(bill.topups || [])].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
+                                <div key={t.id} className="flex items-center justify-between text-sm">
+                                  <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" })}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => onRemoveTopup(bill.id, t.id)}>
+                                      <Trash2 className="h-3 w-3 text-destructive" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="text-sm text-muted-foreground">Sem carregamentos registados.</p>
+                            )}
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   );
