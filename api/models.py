@@ -77,8 +77,10 @@ class Bill(db.Model):
     id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
     name = db.Column(db.String(255), nullable=False)
     category = db.Column(db.String(50), nullable=False)  # agua|luz|internet|gas|telefone|seguros
-    payment_day = db.Column(db.Integer, nullable=False)  # 1-31
-    frequency = db.Column(db.String(20), nullable=False, default="monthly")  # monthly | bimonthly | yearly
+    payment_day = db.Column(db.Integer, nullable=True)  # 1-31, for monthly/bimonthly/yearly
+    frequency = db.Column(db.String(20), nullable=False, default="monthly")  # weekly | monthly | bimonthly | yearly
+    weekly_amount = db.Column(db.Float, nullable=True)  # fixed amount per week
+    day_of_week = db.Column(db.Integer, nullable=True)  # 0=Monday...6=Sunday, for weekly
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
     payment_month = db.Column(db.Integer, nullable=True)  # 1-12, for yearly bills
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
@@ -88,14 +90,21 @@ class Bill(db.Model):
         if self.frequency == "yearly" and self.payment_month:
             from datetime import date
             month_label = date(2024, self.payment_month, 1).strftime("%B")
+        monthly_eq = None
+        if self.frequency == "yearly" and self.annual_amount:
+            monthly_eq = round(self.annual_amount / 12, 2)
+        elif self.frequency == "weekly" and self.weekly_amount:
+            monthly_eq = round(self.weekly_amount * 52 / 12, 2)
         return {
             "id": self.id,
             "name": self.name,
             "category": self.category,
             "paymentDay": self.payment_day,
             "frequency": self.frequency,
+            "weeklyAmount": self.weekly_amount,
+            "dayOfWeek": self.day_of_week,
             "annualAmount": self.annual_amount,
-            "monthlyEquivalent": round(self.annual_amount / 12, 2) if self.frequency == "yearly" and self.annual_amount else None,
+            "monthlyEquivalent": monthly_eq,
             "paymentMonth": self.payment_month,
             "paymentMonthLabel": month_label,
             "payments": [p.to_dict() for p in self.payments],
