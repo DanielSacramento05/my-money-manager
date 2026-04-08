@@ -146,6 +146,7 @@ export default function BillsCharts({ bills }: Props) {
     const [year, mo] = m.split("-");
     return new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
   });
+  if (bills.length === 0) return null;
 
   return (
     <div className="space-y-5">
