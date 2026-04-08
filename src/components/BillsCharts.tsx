@@ -96,11 +96,17 @@ export default function BillsCharts({ bills }: Props) {
   const categoryBars = useMemo(() => {
     return activeCats.map((cat) => {
       const current = getMonthlyEquivalentForCategory(bills, cat);
-      const monthValues = sortedMonths.map((m) => {
-        const entry = monthMap.get(m) || {};
-        return (entry[cat] || 0) + (weeklyMonthly[cat] || 0);
-      });
-      const avg = monthValues.length > 0 ? monthValues.reduce((s, v) => s + v, 0) / monthValues.length : current;
+      const isWeekly = weeklyMonthly[cat] !== undefined && weeklyMonthly[cat] > 0;
+      let avg = current;
+      if (isWeekly) {
+        avg = current; // weekly bills have a fixed equivalent
+      } else {
+        // Only average over months that actually have payments for this category
+        const monthValues = sortedMonths
+          .map((m) => (monthMap.get(m) || {})[cat] || 0)
+          .filter((v) => v > 0);
+        avg = monthValues.length > 0 ? monthValues.reduce((s, v) => s + v, 0) / monthValues.length : current;
+      }
       const change = avg > 0 ? ((current - avg) / avg) * 100 : 0;
       return {
         category: cat,
@@ -286,29 +292,6 @@ export default function BillsCharts({ bills }: Props) {
         </Card>
       )}
 
-      {/* Variation indicators */}
-      {categoryBars.some((c) => c.change !== 0) && (
-        <Card>
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
-              Variação vs Média
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
-              {categoryBars.map((cat) => (
-                <div key={cat.category} className="flex items-center gap-2 rounded-lg border p-2.5">
-                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                  <span className="text-sm flex-1">{cat.label}</span>
-                  <span className={`text-sm font-semibold flex items-center gap-0.5 ${
-                    cat.change > 0 ? "text-destructive" : cat.change < 0 ? "text-success" : "text-muted-foreground"
-                  }`}>
-                    {cat.change > 0 ? "↑" : cat.change < 0 ? "↓" : "="} {Math.abs(cat.change)}%
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Heatmap */}
       {sortedMonths.length > 1 && heatmapData.length > 0 && (
