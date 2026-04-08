@@ -1,208 +1,366 @@
+import { useMemo } from "react";
 import type { Bill } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend } from "recharts";
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
+} from "recharts";
+import { TrendingUp, TrendingDown, Minus, ArrowUp, ArrowDown } from "lucide-react";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
+const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
 
 const CATEGORY_LABELS: Record<string, string> = {
-  agua: "Água",
-  luz: "Luz",
-  internet: "Internet",
-  gas: "Gás",
-  telefone: "Telefone",
-  seguros: "Seguros",
+  agua: "Água", luz: "Luz", internet: "Internet",
+  gas: "Gás", telefone: "Telefone", seguros: "Seguros",
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  agua: "hsl(200, 70%, 50%)",
-  luz: "hsl(45, 90%, 50%)",
-  internet: "hsl(258, 60%, 55%)",
-  gas: "hsl(15, 80%, 55%)",
-  telefone: "hsl(158, 64%, 40%)",
-  seguros: "hsl(340, 60%, 50%)",
+  agua: "hsl(200, 70%, 50%)", luz: "hsl(45, 90%, 50%)",
+  internet: "hsl(258, 60%, 55%)", gas: "hsl(15, 80%, 55%)",
+  telefone: "hsl(158, 64%, 40%)", seguros: "hsl(340, 60%, 50%)",
 };
 
 function getMonthlyEquivalent(bill: Bill): number {
-  if (bill.frequency === "weekly") {
-    return (bill.weeklyAmount || 0) * 52 / 12;
-  }
+  if (bill.frequency === "weekly") return (bill.weeklyAmount || 0) * 52 / 12;
   if (bill.frequency === "yearly") {
-    const lastPayment = bill.payments?.[0];
-    return lastPayment ? lastPayment.amount / 12 : 0;
+    const lp = bill.payments?.[0];
+    return lp ? lp.amount / 12 : 0;
   }
-  const lastPayment = bill.payments?.[0];
-  return lastPayment?.amount || 0;
+  return bill.payments?.[0]?.amount || 0;
 }
 
-interface Props {
-  bills: Bill[];
+function getMonthKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
+
+interface Props { bills: Bill[] }
 
 export default function BillsCharts({ bills }: Props) {
-  if (bills.length === 0) return null;
+  const activeCats = [...new Set(bills.map((b) => b.category))];
+  const now = new Date();
+  const currentMonthKey = getMonthKey(now);
 
-  // 1. Distribution by category (pie)
-  const categoryTotals = bills.reduce((acc, bill) => {
-    const cat = bill.category;
-    acc[cat] = (acc[cat] || 0) + getMonthlyEquivalent(bill);
-    return acc;
-  }, {} as Record<string, number>);
-
-  const pieData = Object.entries(categoryTotals)
-    .filter(([, v]) => v > 0)
-    .map(([key, value]) => ({
-      name: CATEGORY_LABELS[key] || key,
-      value: Math.round(value * 100) / 100,
-      fill: CATEGORY_COLORS[key] || "hsl(var(--primary))",
-    }));
-
-  const pieConfig = Object.fromEntries(
-    pieData.map((d) => [d.name, { label: d.name, color: d.fill }])
-  );
-
-  // 2. Payment history — last 6 months
-  const allPayments = bills
-    .filter((b) => b.frequency !== "weekly")
-    .flatMap((b) =>
-      (b.payments || []).map((p) => ({
-        month: p.month,
-        amount: b.frequency === "yearly" ? p.amount / 12 : p.amount,
-        category: b.category,
-      }))
-    );
-
-  const monthMap = new Map<string, Record<string, number>>();
-  allPayments.forEach(({ month, amount, category }) => {
-    if (!monthMap.has(month)) monthMap.set(month, {});
-    const entry = monthMap.get(month)!;
-    entry[category] = (entry[category] || 0) + amount;
-  });
-
-  // Add weekly bills to each month
-  const weeklyMonthly = bills
-    .filter((b) => b.frequency === "weekly")
-    .reduce((acc, b) => {
+  // Build monthly data per category from payments
+  const { monthMap, weeklyMonthly } = useMemo(() => {
+    const map = new Map<string, Record<string, number>>();
+    bills.filter((b) => b.frequency !== "weekly").forEach((b) => {
+      (b.payments || []).forEach((p) => {
+        if (!map.has(p.month)) map.set(p.month, {});
+        const entry = map.get(p.month)!;
+        const amt = b.frequency === "yearly" ? p.amount / 12 : p.amount;
+        entry[b.category] = (entry[b.category] || 0) + amt;
+      });
+    });
+    const weekly = bills.filter((b) => b.frequency === "weekly").reduce((acc, b) => {
       acc[b.category] = (acc[b.category] || 0) + (b.weeklyAmount || 0) * 52 / 12;
       return acc;
     }, {} as Record<string, number>);
+    return { monthMap: map, weeklyMonthly: weekly };
+  }, [bills]);
 
-  const sortedMonths = [...monthMap.keys()].sort().slice(-6);
+  const sortedMonths = useMemo(() => {
+    const months = [...monthMap.keys()].sort().slice(-6);
+    if (months.length === 0 && Object.keys(weeklyMonthly).length > 0) {
+      months.push(currentMonthKey);
+      monthMap.set(currentMonthKey, {});
+    }
+    return months;
+  }, [monthMap, weeklyMonthly, currentMonthKey]);
 
-  // If no payment history months, show at least current month for weekly
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  if (sortedMonths.length === 0 && Object.keys(weeklyMonthly).length > 0) {
-    sortedMonths.push(currentMonth);
-    monthMap.set(currentMonth, {});
-  }
-
-  const barData = sortedMonths.map((month) => {
+  // Stacked bar data with total for line overlay
+  const stackedData = useMemo(() => sortedMonths.map((month) => {
     const entry = monthMap.get(month) || {};
     const combined = { ...entry };
-    // Add weekly estimates
     Object.entries(weeklyMonthly).forEach(([cat, val]) => {
       combined[cat] = (combined[cat] || 0) + val;
     });
+    const total = Object.values(combined).reduce((s, v) => s + v, 0);
     const [year, m] = month.split("-");
     const label = new Date(parseInt(year), parseInt(m) - 1).toLocaleDateString("pt-PT", { month: "short" });
-    return { month: label, ...combined };
-  });
+    return { month: label, monthKey: month, total: Math.round(total * 100) / 100, ...combined };
+  }), [sortedMonths, monthMap, weeklyMonthly]);
 
-  const activeCats = [...new Set(bills.map((b) => b.category))];
+  // Current month total & previous month
+  const currentTotal = bills.reduce((s, b) => s + getMonthlyEquivalent(b), 0);
+  const prevMonthData = stackedData.length >= 2 ? stackedData[stackedData.length - 2] : null;
+  const prevTotal = prevMonthData?.total || 0;
+  const monthChange = prevTotal > 0 ? ((currentTotal - prevTotal) / prevTotal) * 100 : 0;
 
-  const barConfig = Object.fromEntries(
+  // Average over available months
+  const avgMonthly = stackedData.length > 0
+    ? stackedData.reduce((s, d) => s + d.total, 0) / stackedData.length
+    : currentTotal;
+
+  // Category horizontal bars: current value, avg last 6 months, variation
+  const categoryBars = useMemo(() => {
+    return activeCats.map((cat) => {
+      const current = getMonthlyEquivalentForCategory(bills, cat);
+      const monthValues = sortedMonths.map((m) => {
+        const entry = monthMap.get(m) || {};
+        return (entry[cat] || 0) + (weeklyMonthly[cat] || 0);
+      });
+      const avg = monthValues.length > 0 ? monthValues.reduce((s, v) => s + v, 0) / monthValues.length : current;
+      const change = avg > 0 ? ((current - avg) / avg) * 100 : 0;
+      return {
+        category: cat,
+        label: CATEGORY_LABELS[cat],
+        current: Math.round(current * 100) / 100,
+        avg: Math.round(avg * 100) / 100,
+        change: Math.round(change * 10) / 10,
+        color: CATEGORY_COLORS[cat],
+      };
+    }).sort((a, b) => b.current - a.current);
+  }, [activeCats, bills, sortedMonths, monthMap, weeklyMonthly]);
+
+  const maxCategoryValue = Math.max(...categoryBars.map((c) => Math.max(c.current, c.avg)), 1);
+
+  // Heatmap data
+  const heatmapData = useMemo(() => {
+    return activeCats.map((cat) => {
+      const values = sortedMonths.map((m) => {
+        const entry = monthMap.get(m) || {};
+        return (entry[cat] || 0) + (weeklyMonthly[cat] || 0);
+      });
+      return { category: cat, label: CATEGORY_LABELS[cat], values };
+    });
+  }, [activeCats, sortedMonths, monthMap, weeklyMonthly]);
+
+  const allHeatValues = heatmapData.flatMap((d) => d.values).filter((v) => v > 0);
+  const heatMin = Math.min(...allHeatValues, 0);
+  const heatMax = Math.max(...allHeatValues, 1);
+
+  function heatColor(value: number): string {
+    if (value === 0) return "hsl(var(--muted))";
+    const ratio = Math.min((value - heatMin) / (heatMax - heatMin || 1), 1);
+    if (ratio < 0.33) return "hsl(142, 60%, 75%)";
+    if (ratio < 0.66) return "hsl(45, 80%, 65%)";
+    return "hsl(0, 65%, 65%)";
+  }
+
+  const chartConfig = Object.fromEntries(
     activeCats.map((cat) => [cat, { label: CATEGORY_LABELS[cat], color: CATEGORY_COLORS[cat] }])
   );
 
-  const totalMonthly = pieData.reduce((s, d) => s + d.value, 0);
+  const heatMonthLabels = sortedMonths.map((m) => {
+    const [year, mo] = m.split("-");
+    return new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
+  });
+  if (bills.length === 0) return null;
 
   return (
-    <div className="space-y-6">
-      {/* Category distribution */}
+    <div className="space-y-5">
+      {/* TOP: Summary cards */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card>
+          <CardContent className="p-4 text-center">
+            <p className="text-xs text-muted-foreground uppercase font-medium">Mês Atual</p>
+            <p className="text-xl font-bold font-display mt-1">{fmt(currentTotal)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <p className="text-xs text-muted-foreground uppercase font-medium">Média Mensal</p>
+            <p className="text-xl font-bold font-display mt-1">{fmt(avgMonthly)}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4 text-center">
+            <p className="text-xs text-muted-foreground uppercase font-medium">vs Mês Anterior</p>
+            <div className="flex items-center justify-center gap-1 mt-1">
+              {monthChange > 0 ? (
+                <TrendingUp className="h-4 w-4 text-destructive" />
+              ) : monthChange < 0 ? (
+                <TrendingDown className="h-4 w-4 text-success" />
+              ) : (
+                <Minus className="h-4 w-4 text-muted-foreground" />
+              )}
+              <span className={`text-xl font-bold font-display ${
+                monthChange > 0 ? "text-destructive" : monthChange < 0 ? "text-success" : ""
+              }`}>
+                {pct(monthChange)}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Horizontal bars by category */}
       <Card>
         <CardContent className="p-5">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-            Distribuição por Categoria
+            Custo por Categoria
           </h3>
-          <ChartContainer config={pieConfig} className="aspect-square max-h-[300px] mx-auto">
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                innerRadius={65}
-                outerRadius={110}
-                strokeWidth={2}
-                stroke="hsl(var(--card))"
-              >
-                {pieData.map((entry, i) => (
-                  <Cell key={i} fill={entry.fill} />
-                ))}
-              </Pie>
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(value) => fmt(value as number)}
-                  />
-                }
-              />
-            </PieChart>
-          </ChartContainer>
-          <div className="mt-3 space-y-1.5">
-            {pieData.map((d) => (
-              <div key={d.name} className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: d.fill }} />
-                  <span className="text-muted-foreground">{d.name}</span>
+          <div className="space-y-3">
+            {categoryBars.map((cat) => (
+              <div key={cat.category} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                    <span className="font-medium">{cat.label}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold">{fmt(cat.current)}</span>
+                    <span className="text-xs text-muted-foreground">média {fmt(cat.avg)}</span>
+                    <span className={`text-xs font-medium flex items-center gap-0.5 ${
+                      cat.change > 0 ? "text-destructive" : cat.change < 0 ? "text-success" : "text-muted-foreground"
+                    }`}>
+                      {cat.change > 0 ? <ArrowUp className="h-3 w-3" /> : cat.change < 0 ? <ArrowDown className="h-3 w-3" /> : null}
+                      {Math.abs(cat.change)}%
+                    </span>
+                  </div>
                 </div>
-                <span className="font-medium">{fmt(d.value)}<span className="text-muted-foreground text-xs ml-1">/ mês</span></span>
+                <div className="relative h-3 rounded-full bg-muted overflow-hidden">
+                  {/* Average marker */}
+                  <div
+                    className="absolute top-0 h-full w-0.5 bg-foreground/30 z-10"
+                    style={{ left: `${(cat.avg / maxCategoryValue) * 100}%` }}
+                  />
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${(cat.current / maxCategoryValue) * 100}%`,
+                      backgroundColor: cat.color,
+                    }}
+                  />
+                </div>
               </div>
             ))}
-            <div className="border-t pt-1.5 flex items-center justify-between text-sm font-semibold">
-              <span>Total</span>
-              <span>{fmt(totalMonthly)}<span className="text-muted-foreground text-xs font-normal ml-1">/ mês</span></span>
-            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Monthly evolution bar chart */}
-      {barData.length > 0 && (
+      {/* Stacked bar chart with total line */}
+      {stackedData.length > 0 && (
         <Card>
           <CardContent className="p-5">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
               Evolução Mensal
             </h3>
-            <ChartContainer config={barConfig} className="aspect-[4/3] max-h-[300px]">
-              <BarChart data={barData}>
+            <ChartContainer config={{ ...chartConfig, total: { label: "Total", color: "hsl(var(--foreground))" } }} className="aspect-[3/2] max-h-[320px]">
+              <ComposedChart data={stackedData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
                 <ChartTooltip
                   content={
                     <ChartTooltipContent
-                      formatter={(value) => fmt(value as number)}
+                      formatter={(value, name) => {
+                        const label = name === "total" ? "Total" : (CATEGORY_LABELS[name as string] || name);
+                        return (
+                          <span className="flex items-center justify-between gap-4">
+                            <span>{label as string}</span>
+                            <span className="font-mono font-medium">{fmt(value as number)}</span>
+                          </span>
+                        );
+                      }}
                     />
                   }
                 />
-                {activeCats.map((cat) => (
+                <Legend
+                  formatter={(value) => CATEGORY_LABELS[value] || (value === "total" ? "Total" : value)}
+                  iconSize={10}
+                  wrapperStyle={{ fontSize: "12px" }}
+                />
+                {activeCats.map((cat, i) => (
                   <Bar
                     key={cat}
                     dataKey={cat}
-                    name={CATEGORY_LABELS[cat]}
+                    name={cat}
                     stackId="a"
                     fill={CATEGORY_COLORS[cat]}
-                    radius={[2, 2, 0, 0]}
+                    radius={i === activeCats.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
                   />
                 ))}
-              </BarChart>
+                <Line
+                  type="monotone"
+                  dataKey="total"
+                  name="total"
+                  stroke="hsl(var(--foreground))"
+                  strokeWidth={2}
+                  dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }}
+                />
+              </ComposedChart>
             </ChartContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Variation indicators */}
+      {categoryBars.some((c) => c.change !== 0) && (
+        <Card>
+          <CardContent className="p-5">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+              Variação vs Média
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {categoryBars.map((cat) => (
+                <div key={cat.category} className="flex items-center gap-2 rounded-lg border p-2.5">
+                  <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                  <span className="text-sm flex-1">{cat.label}</span>
+                  <span className={`text-sm font-semibold flex items-center gap-0.5 ${
+                    cat.change > 0 ? "text-destructive" : cat.change < 0 ? "text-success" : "text-muted-foreground"
+                  }`}>
+                    {cat.change > 0 ? "↑" : cat.change < 0 ? "↓" : "="} {Math.abs(cat.change)}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Heatmap */}
+      {sortedMonths.length > 1 && heatmapData.length > 0 && (
+        <Card>
+          <CardContent className="p-5">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+              Mapa de Calor
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr>
+                    <th className="text-left py-1.5 pr-3 font-medium text-muted-foreground">Categoria</th>
+                    {heatMonthLabels.map((m, i) => (
+                      <th key={i} className="text-center py-1.5 px-1 font-medium text-muted-foreground capitalize">{m}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {heatmapData.map((row) => (
+                    <tr key={row.category}>
+                      <td className="py-1.5 pr-3 font-medium">{row.label}</td>
+                      {row.values.map((val, i) => (
+                        <td key={i} className="text-center py-1 px-1">
+                          <div
+                            className="rounded px-1.5 py-1 font-medium mx-auto min-w-[48px]"
+                            style={{ backgroundColor: heatColor(val), color: val > 0 && (val - heatMin) / (heatMax - heatMin || 1) > 0.5 ? "#fff" : undefined }}
+                            title={fmt(val)}
+                          >
+                            {val > 0 ? `${Math.round(val)}€` : "—"}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground justify-end">
+              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(142, 60%, 75%)" }} /> Baixo</div>
+              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(45, 80%, 65%)" }} /> Médio</div>
+              <div className="flex items-center gap-1"><div className="h-2.5 w-5 rounded" style={{ backgroundColor: "hsl(0, 65%, 65%)" }} /> Alto</div>
+            </div>
           </CardContent>
         </Card>
       )}
     </div>
   );
+}
+
+function getMonthlyEquivalentForCategory(bills: Bill[], category: string): number {
+  return bills
+    .filter((b) => b.category === category)
+    .reduce((s, b) => s + getMonthlyEquivalent(b), 0);
 }
