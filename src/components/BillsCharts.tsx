@@ -5,7 +5,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
 } from "recharts";
-import { TrendingUp, TrendingDown, Minus, ArrowUp, ArrowDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
