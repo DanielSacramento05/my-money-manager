@@ -17,6 +17,8 @@ def create():
         name=data["name"],
         category=data["category"],
         payment_day=data["paymentDay"],
+        frequency=data.get("frequency", "monthly"),
+        annual_amount=data.get("annualAmount"),
     )
     db.session.add(item)
     db.session.commit()
