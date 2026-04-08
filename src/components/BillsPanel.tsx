@@ -313,9 +313,14 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                           </div>
                           <div className="flex items-center gap-2">
                             {bill.frequency === "weekly" ? (
-                              <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
-                                <Plus className="h-3 w-3 mr-1" />Carregar
-                              </Button>
+                              <>
+                                <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
+                                  <Plus className="h-3 w-3 mr-1" />Carregar
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                </Button>
+                              </>
                             ) : (
                               <>
                                 <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
