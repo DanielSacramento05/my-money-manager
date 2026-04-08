@@ -36,6 +36,25 @@ def delete(item_id):
     return "", 204
 
 
+@bp.route("/<item_id>/topup", methods=["POST"])
+def topup(item_id):
+    item = Bill.query.get_or_404(item_id)
+    data = request.get_json()
+    amount = data["amount"]
+    item.balance = (item.balance or 0) + amount
+    db.session.commit()
+    return jsonify(item.to_dict()), 200
+
+
+@bp.route("/<item_id>/balance", methods=["PATCH"])
+def update_balance(item_id):
+    item = Bill.query.get_or_404(item_id)
+    data = request.get_json()
+    item.balance = data["balance"]
+    db.session.commit()
+    return jsonify(item.to_dict()), 200
+
+
 @bp.route("/<item_id>/payments", methods=["GET"])
 def list_payments(item_id):
     Bill.query.get_or_404(item_id)

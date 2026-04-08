@@ -94,6 +94,14 @@ export function useFinanceData() {
     await api.bills.removePayment(billId, paymentId);
     setBills((prev) => prev.map((b) => b.id === billId ? { ...b, payments: (b.payments || []).filter((p) => p.id !== paymentId) } : b));
   }, []);
+  const topupBill = useCallback(async (billId: string, amount: number) => {
+    const updated = await api.bills.topup(billId, amount);
+    setBills((prev) => prev.map((b) => b.id === billId ? { ...updated, payments: updated.payments || b.payments } : b));
+  }, []);
+  const updateBillBalance = useCallback(async (billId: string, balance: number) => {
+    const updated = await api.bills.updateBalance(billId, balance);
+    setBills((prev) => prev.map((b) => b.id === billId ? { ...updated, payments: updated.payments || b.payments } : b));
+  }, []);
 
   // Computed
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((sum, t) => sum + t.amount, 0);
@@ -110,7 +118,7 @@ export function useFinanceData() {
     credits, addCredit, removeCredit,
     savings, addSavings, removeSavings, updateSavingsBalance,
     transactions, addTransaction, removeTransaction,
-    bills, addBill, removeBill, addBillPayment, removeBillPayment,
+    bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, updateBillBalance,
     totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
   };
 }

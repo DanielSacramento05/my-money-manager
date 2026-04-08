@@ -1,11 +1,11 @@
 import { useState } from "react";
-import type { Bill, BillPayment } from "@/types/finance";
+import type { Bill } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
@@ -46,9 +46,11 @@ interface Props {
   onRemove: (id: string) => void;
   onAddPayment: (billId: string, payment: { month: string; amount: number; paid: boolean }) => void;
   onRemovePayment: (billId: string, paymentId: string) => void;
+  onTopup: (billId: string, amount: number) => void;
+  onUpdateBalance: (billId: string, balance: number) => void;
 }
 
-export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
+export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRemovePayment, onTopup, onUpdateBalance }: Props) {
   const [openAdd, setOpenAdd] = useState(false);
   const [expandedBill, setExpandedBill] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -58,10 +60,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
     frequency: "monthly" as "weekly" | "monthly" | "bimonthly" | "yearly",
     paymentMonth: "",
     weeklyAmount: "",
-    dayOfWeek: "1", // Tuesday default
+    dayOfWeek: "1",
   });
   const [paymentForm, setPaymentForm] = useState({ month: getCurrentMonth(), amount: "" });
   const [paymentDialogBill, setPaymentDialogBill] = useState<string | null>(null);
+  const [topupDialogBill, setTopupDialogBill] = useState<string | null>(null);
+  const [topupAmount, setTopupAmount] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +105,14 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
     });
     setPaymentForm({ month: getCurrentMonth(), amount: "" });
     setPaymentDialogBill(null);
+  };
+
+  const handleTopupSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!topupDialogBill || !topupAmount) return;
+    onTopup(topupDialogBill, parseFloat(topupAmount));
+    setTopupAmount("");
+    setTopupDialogBill(null);
   };
 
   const grouped = CATEGORIES.map((cat) => ({
@@ -196,6 +208,18 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
         </Card>
       )}
 
+      {/* Top-up dialog */}
+      <Dialog open={!!topupDialogBill} onOpenChange={(open) => !open && setTopupDialogBill(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Carregar Saldo</DialogTitle></DialogHeader>
+          <form onSubmit={handleTopupSubmit} className="space-y-4">
+            <Input placeholder="Valor do carregamento (€)" type="number" step="0.01" value={topupAmount} onChange={(e) => setTopupAmount(e.target.value)} />
+            <Button type="submit" className="w-full">Carregar</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment dialog */}
       <Dialog open={!!paymentDialogBill} onOpenChange={(open) => !open && setPaymentDialogBill(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Registar Pagamento</DialogTitle></DialogHeader>
@@ -227,6 +251,9 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                   const lastPayment = sortedPayments[0];
                   const dayLabel = bill.frequency === "weekly" && bill.dayOfWeek !== undefined
                     ? DAYS_OF_WEEK[bill.dayOfWeek]?.label
+                    : null;
+                  const weeksRemaining = bill.frequency === "weekly" && bill.weeklyAmount && bill.balance
+                    ? Math.floor(bill.balance / bill.weeklyAmount)
                     : null;
 
                   return (
@@ -262,18 +289,41 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                   </>
                                 )}
                               </p>
+                              {/* Balance info for weekly bills */}
+                              {bill.frequency === "weekly" && (
+                                <div className="flex items-center gap-2 mt-1">
+                                  <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <span className="text-sm font-medium">
+                                    Saldo: {fmt(bill.balance || 0)}
+                                  </span>
+                                  {weeksRemaining !== null && weeksRemaining > 0 && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      ~{weeksRemaining} {weeksRemaining === 1 ? "semana" : "semanas"}
+                                    </Badge>
+                                  )}
+                                  {weeksRemaining !== null && weeksRemaining <= 2 && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Carregar em breve
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            {bill.frequency !== "weekly" && (
-                              <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
-                                <Plus className="h-3 w-3 mr-1" />Pagamento
+                            {bill.frequency === "weekly" ? (
+                              <Button variant="outline" size="sm" onClick={() => setTopupDialogBill(bill.id)}>
+                                <Plus className="h-3 w-3 mr-1" />Carregar
                               </Button>
-                            )}
-                            {bill.frequency !== "weekly" && (
-                              <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
-                                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                              </Button>
+                            ) : (
+                              <>
+                                <Button variant="outline" size="sm" onClick={() => setPaymentDialogBill(bill.id)}>
+                                  <Plus className="h-3 w-3 mr-1" />Pagamento
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
+                                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                </Button>
+                              </>
                             )}
                             <Button variant="ghost" size="icon" onClick={() => onRemove(bill.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
