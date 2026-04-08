@@ -125,7 +125,7 @@ export default function BillsCharts({ bills }: Props) {
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
             Distribuição por Categoria
           </h3>
-          <ChartContainer config={pieConfig} className="aspect-square max-h-[220px] mx-auto">
+          <ChartContainer config={pieConfig} className="aspect-square max-h-[300px] mx-auto">
             <PieChart>
               <Pie
                 data={pieData}
@@ -133,8 +133,8 @@ export default function BillsCharts({ bills }: Props) {
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={50}
-                outerRadius={80}
+                innerRadius={65}
+                outerRadius={110}
                 strokeWidth={2}
                 stroke="hsl(var(--card))"
               >
