@@ -207,8 +207,6 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
         </Dialog>
       </div>
 
-      {/* Summary cards */}
-      {chartData && <BillsSummaryCards data={chartData} />}
 
       {/* Top-up dialog */}
       <Dialog open={!!topupDialogBill} onOpenChange={(open) => !open && setTopupDialogBill(null)}>
