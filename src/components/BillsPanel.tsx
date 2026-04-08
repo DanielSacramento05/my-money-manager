@@ -82,6 +82,9 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
   })).filter((g) => g.bills.length > 0);
 
   const totalMonthly = bills.reduce((sum, b) => {
+    if (b.frequency === "yearly" && b.annualAmount) {
+      return sum + (b.monthlyEquivalent || b.annualAmount / 12);
+    }
     const lastPayment = b.payments?.[0];
     return sum + (lastPayment?.amount || 0);
   }, 0);
