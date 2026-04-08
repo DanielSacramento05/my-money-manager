@@ -72,6 +72,42 @@ class SavingsAccount(db.Model):
         }
 
 
+class Bill(db.Model):
+    __tablename__ = "bills"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    name = db.Column(db.String(255), nullable=False)
+    category = db.Column(db.String(50), nullable=False)  # agua|luz|internet|gas|telefone|seguros
+    payment_day = db.Column(db.Integer, nullable=False)  # 1-31
+    payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "category": self.category,
+            "paymentDay": self.payment_day,
+            "payments": [p.to_dict() for p in self.payments],
+        }
+
+
+class BillPayment(db.Model):
+    __tablename__ = "bill_payments"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    bill_id = db.Column(db.String(36), db.ForeignKey("bills.id"), nullable=False)
+    month = db.Column(db.String(7), nullable=False)  # YYYY-MM
+    amount = db.Column(db.Float, nullable=False)
+    paid = db.Column(db.Boolean, default=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "billId": self.bill_id,
+            "month": self.month,
+            "amount": self.amount,
+            "paid": self.paid,
+        }
+
+
 class Transaction(db.Model):
     __tablename__ = "transactions"
     id = db.Column(db.String(36), primary_key=True, default=gen_uuid)

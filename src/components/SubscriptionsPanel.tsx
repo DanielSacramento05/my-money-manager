@@ -19,13 +19,13 @@ interface Props {
 
 export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onToggle }: Props) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<{ name: string; amount: string; frequency: "monthly" | "yearly"; category: string; nextPayment: string }>({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "" });
+  const [form, setForm] = useState<{ name: string; amount: string; frequency: "monthly" | "yearly"; category: string; nextPayment: string }>({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "1" });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.amount) return;
     onAdd({ ...form, amount: parseFloat(form.amount), active: true });
-    setForm({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "" });
+    setForm({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "1" });
     setOpen(false);
   };
 
@@ -53,7 +53,7 @@ export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onT
                 </SelectContent>
               </Select>
               <Input placeholder="Categoria" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-              <Input type="date" value={form.nextPayment} onChange={(e) => setForm({ ...form, nextPayment: e.target.value })} />
+              <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.nextPayment} onChange={(e) => setForm({ ...form, nextPayment: e.target.value })} />
               <Button type="submit" className="w-full">Guardar</Button>
             </form>
           </DialogContent>
@@ -72,7 +72,7 @@ export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onT
                   <div>
                     <p className="font-semibold">{sub.name}</p>
                     <p className="text-sm text-muted-foreground">
-                      {sub.category}{sub.category && " · "}{sub.frequency === "monthly" ? "Mensal" : "Anual"}
+                      {sub.category}{sub.category && " · "}{sub.frequency === "monthly" ? "Mensal" : "Anual"} · Dia {sub.nextPayment}
                     </p>
                   </div>
                 </div>
