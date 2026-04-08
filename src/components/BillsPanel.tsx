@@ -235,7 +235,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
       </Dialog>
 
       {/* 3-column grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,1fr)_2fr] gap-6">
         {/* Column 1: Bills list */}
         <div className="space-y-4">
           {bills.length > 0 && (
