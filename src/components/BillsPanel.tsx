@@ -108,6 +108,16 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                   ))}
                 </SelectContent>
               </Select>
+              <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as "monthly" | "yearly" })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Mensal</SelectItem>
+                  <SelectItem value="yearly">Anual</SelectItem>
+                </SelectContent>
+              </Select>
+              {form.frequency === "yearly" && (
+                <Input placeholder="Valor anual (€)" type="number" step="0.01" value={form.annualAmount} onChange={(e) => setForm({ ...form, annualAmount: e.target.value })} />
+              )}
               <Input placeholder="Dia de pagamento (1-31)" type="number" min="1" max="31" value={form.paymentDay} onChange={(e) => setForm({ ...form, paymentDay: e.target.value })} />
               <Button type="submit" className="w-full">Guardar</Button>
             </form>
