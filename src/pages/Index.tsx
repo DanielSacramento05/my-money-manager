@@ -6,11 +6,13 @@ import SubscriptionsPanel from "@/components/SubscriptionsPanel";
 import CreditsPanel from "@/components/CreditsPanel";
 import SavingsPanel from "@/components/SavingsPanel";
 import TransactionsPanel from "@/components/TransactionsPanel";
-import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight } from "lucide-react";
+import BillsPanel from "@/components/BillsPanel";
+import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt } from "lucide-react";
 
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "transactions", label: "Transações", icon: ArrowLeftRight },
+  { id: "bills", label: "Contas Fixas", icon: Receipt },
   { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
   { id: "credits", label: "Créditos", icon: CreditCard },
   { id: "savings", label: "Poupanças", icon: PiggyBank },
@@ -22,7 +24,6 @@ export default function Index() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Sidebar */}
       <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0">
         <div className="p-5">
           <h2 className="text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
@@ -45,7 +46,6 @@ export default function Index() {
         </nav>
       </aside>
 
-      {/* Content */}
       <main className="flex-1 p-6 md:p-8 max-w-4xl">
         {activeTab === "dashboard" && (
           <Dashboard
@@ -54,6 +54,15 @@ export default function Index() {
             monthlySubscriptionsCost={data.monthlySubscriptionsCost}
             totalCreditsMonthly={data.totalCreditsMonthly}
             totalSavings={data.totalSavings}
+          />
+        )}
+        {activeTab === "bills" && (
+          <BillsPanel
+            bills={data.bills}
+            onAdd={data.addBill}
+            onRemove={data.removeBill}
+            onAddPayment={data.addBillPayment}
+            onRemovePayment={data.removeBillPayment}
           />
         )}
         {activeTab === "subscriptions" && (

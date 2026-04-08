@@ -19,7 +19,7 @@ interface Props {
 
 export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onToggle }: Props) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<{ name: string; amount: string; frequency: "monthly" | "yearly"; category: string; nextPayment: string }>({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "" });
+  const [form, setForm] = useState<{ name: string; amount: string; frequency: "monthly" | "yearly"; category: string; nextPayment: string }>({ name: "", amount: "", frequency: "monthly", category: "", nextPayment: "1" });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
