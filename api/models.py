@@ -85,6 +85,7 @@ class Bill(db.Model):
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
     payment_month = db.Column(db.Integer, nullable=True)  # 1-12, for yearly bills
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
+    topups = db.relationship("BillTopup", backref="bill", cascade="all, delete-orphan", lazy=True)
 
     def to_dict(self):
         month_label = None
@@ -110,6 +111,7 @@ class Bill(db.Model):
             "paymentMonth": self.payment_month,
             "paymentMonthLabel": month_label,
             "payments": [p.to_dict() for p in self.payments],
+            "topups": [t.to_dict() for t in self.topups],
         }
 
 
