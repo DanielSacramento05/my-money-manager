@@ -190,7 +190,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                               <p className="text-sm text-muted-foreground">
                                 Dia {bill.paymentDay}
                                 {bill.frequency === "yearly" && bill.annualAmount && (
-                                  <> · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
+                                  <> · {(() => { const d = bill.paymentMonth ? new Date(2024, bill.paymentMonth - 1) : null; return d ? <span className="capitalize">{d.toLocaleDateString("pt-PT", { month: "long" })}</span> : null; })()} · {fmt(bill.annualAmount)}/ano ({fmt(bill.monthlyEquivalent || bill.annualAmount / 12)}/mês)</>
                                 )}
                                 {bill.frequency === "bimonthly" && lastPayment && (
                                   <> · Bimensal</>
