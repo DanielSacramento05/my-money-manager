@@ -35,6 +35,7 @@ export interface Bill {
   frequency: "weekly" | "monthly" | "bimonthly" | "yearly";
   weeklyAmount?: number;
   dayOfWeek?: number; // 0=Monday...6=Sunday
+  balance?: number;
   annualAmount?: number;
   monthlyEquivalent?: number;
   paymentMonth?: number;
