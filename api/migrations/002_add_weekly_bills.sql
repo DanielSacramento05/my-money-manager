@@ -1,10 +1,9 @@
--- Migration: Add weekly bill support (weekly_amount, day_of_week, balance)
--- Run this against the existing database
+-- Migration: Add missing columns to bills table (MySQL)
+-- Run: mysql -u root -p your_database < api/migrations/002_add_weekly_bills.sql
 
-ALTER TABLE bills ADD COLUMN weekly_amount FLOAT;
-ALTER TABLE bills ADD COLUMN day_of_week INTEGER;
-ALTER TABLE bills ADD COLUMN balance FLOAT DEFAULT 0;
-
--- Make payment_day nullable (for weekly bills that don't use it)
--- SQLite doesn't support ALTER COLUMN, so this is only needed for PostgreSQL:
--- ALTER TABLE bills ALTER COLUMN payment_day DROP NOT NULL;
+ALTER TABLE bills ADD COLUMN payment_month INTEGER NULL;
+ALTER TABLE bills ADD COLUMN annual_amount FLOAT NULL;
+ALTER TABLE bills ADD COLUMN weekly_amount FLOAT NULL;
+ALTER TABLE bills ADD COLUMN day_of_week INTEGER NULL;
+ALTER TABLE bills ADD COLUMN balance FLOAT NULL DEFAULT 0;
+ALTER TABLE bills MODIFY COLUMN payment_day INTEGER NULL;
