@@ -182,7 +182,7 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                 {bill.frequency === "bimonthly" && lastPayment && (
                                   <> · Bimensal</>
                                 )}
-                                {bill.frequency !== "yearly" && lastPayment && (
+                                {lastPayment && (
                                   <> · Último: {fmt(lastPayment.amount)} ({getMonthLabel(lastPayment.month)})</>
                                 )}
                               </p>
