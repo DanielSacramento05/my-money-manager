@@ -424,6 +424,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
           ))}
         </div>
       )}
+      </div>
+
+      {/* Right side: Charts */}
+      <aside className="w-full lg:w-80 xl:w-96 shrink-0">
+        <BillsCharts bills={bills} />
+      </aside>
     </div>
   );
 }
