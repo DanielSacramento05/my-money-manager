@@ -149,6 +149,42 @@ class BillTopup(db.Model):
         }
 
 
+class Salary(db.Model):
+    __tablename__ = "salaries"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    source = db.Column(db.String(255), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    net_amount = db.Column(db.Float, nullable=True)
+    date = db.Column(db.String(20), nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "source": self.source,
+            "amount": self.amount,
+            "netAmount": self.net_amount,
+            "date": self.date,
+        }
+
+
+class ExtraIncome(db.Model):
+    __tablename__ = "extra_income"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    description = db.Column(db.String(255), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    category = db.Column(db.String(100), nullable=False)
+    date = db.Column(db.String(20), nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "description": self.description,
+            "amount": self.amount,
+            "category": self.category,
+            "date": self.date,
+        }
+
+
 class Transaction(db.Model):
     __tablename__ = "transactions"
     id = db.Column(db.String(36), primary_key=True, default=gen_uuid)

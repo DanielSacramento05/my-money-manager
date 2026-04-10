@@ -34,6 +34,18 @@ export const api = {
     create: (data: any) => request<any>("/transactions", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/transactions/${id}`, { method: "DELETE" }),
   },
+  income: {
+    salaries: {
+      list: () => request<any[]>("/income/salaries"),
+      create: (data: any) => request<any>("/income/salaries", { method: "POST", body: JSON.stringify(data) }),
+      remove: (id: string) => request<void>(`/income/salaries/${id}`, { method: "DELETE" }),
+    },
+    extras: {
+      list: () => request<any[]>("/income/extras"),
+      create: (data: any) => request<any>("/income/extras", { method: "POST", body: JSON.stringify(data) }),
+      remove: (id: string) => request<void>(`/income/extras/${id}`, { method: "DELETE" }),
+    },
+  },
   bills: {
     list: () => request<any[]>("/bills"),
     create: (data: any) => request<any>("/bills", { method: "POST", body: JSON.stringify(data) }),
