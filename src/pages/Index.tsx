@@ -7,10 +7,12 @@ import CreditsPanel from "@/components/CreditsPanel";
 import SavingsPanel from "@/components/SavingsPanel";
 import TransactionsPanel from "@/components/TransactionsPanel";
 import BillsPanel from "@/components/BillsPanel";
-import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt } from "lucide-react";
+import IncomePanel from "@/components/IncomePanel";
+import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet } from "lucide-react";
 
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "income", label: "Rendimentos", icon: Wallet },
   { id: "transactions", label: "Transações", icon: ArrowLeftRight },
   { id: "bills", label: "Contas Fixas", icon: Receipt },
   { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
@@ -89,6 +91,16 @@ export default function Index() {
         )}
         {activeTab === "transactions" && (
           <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onRemove={data.removeTransaction} />
+        )}
+        {activeTab === "income" && (
+          <IncomePanel
+            salaries={data.salaries}
+            extras={data.extras}
+            onAddSalary={data.addSalary}
+            onRemoveSalary={data.removeSalary}
+            onAddExtra={data.addExtra}
+            onRemoveExtra={data.removeExtra}
+          />
         )}
       </main>
     </div>

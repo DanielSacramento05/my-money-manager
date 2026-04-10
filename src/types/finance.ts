@@ -67,4 +67,20 @@ export interface Transaction {
   date: string;
 }
 
-export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions";
+export interface Salary {
+  id: string;
+  source: string;
+  amount: number;
+  netAmount?: number;
+  date: string;
+}
+
+export interface ExtraIncome {
+  id: string;
+  description: string;
+  amount: number;
+  category: string;
+  date: string;
+}
+
+export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions" | "income";

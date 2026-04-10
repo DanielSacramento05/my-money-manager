@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import type { Subscription, Credit, SavingsAccount, Transaction, Bill } from "@/types/finance";
+import type { Subscription, Credit, SavingsAccount, Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
 import { api } from "@/lib/api";
 
 export function useFinanceData() {
@@ -8,6 +8,8 @@ export function useFinanceData() {
   const [savings, setSavings] = useState<SavingsAccount[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
+  const [salaries, setSalaries] = useState<Salary[]>([]);
+  const [extras, setExtras] = useState<ExtraIncome[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,13 +19,17 @@ export function useFinanceData() {
       api.savings.list(),
       api.transactions.list(),
       api.bills.list(),
+      api.income.salaries.list(),
+      api.income.extras.list(),
     ])
-      .then(([subs, creds, savs, txs, bls]) => {
+      .then(([subs, creds, savs, txs, bls, sals, exts]) => {
         setSubscriptions(subs);
         setCredits(creds);
         setSavings(savs);
         setTransactions(txs);
         setBills(bls);
+        setSalaries(sals);
+        setExtras(exts);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -107,6 +113,26 @@ export function useFinanceData() {
     setBills((prev) => prev.map((b) => b.id === billId ? { ...updated } : b));
   }, []);
 
+  // Salaries
+  const addSalary = useCallback(async (salary: Omit<Salary, "id">) => {
+    const created = await api.income.salaries.create(salary);
+    setSalaries((prev) => [created, ...prev]);
+  }, []);
+  const removeSalary = useCallback(async (id: string) => {
+    await api.income.salaries.remove(id);
+    setSalaries((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  // Extra Income
+  const addExtra = useCallback(async (extra: Omit<ExtraIncome, "id">) => {
+    const created = await api.income.extras.create(extra);
+    setExtras((prev) => [created, ...prev]);
+  }, []);
+  const removeExtra = useCallback(async (id: string) => {
+    await api.income.extras.remove(id);
+    setExtras((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
   // Computed
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((sum, t) => sum + t.amount, 0);
   const totalExpenses = transactions.filter((t) => t.type === "expense").reduce((sum, t) => sum + t.amount, 0);
@@ -123,6 +149,8 @@ export function useFinanceData() {
     savings, addSavings, removeSavings, updateSavingsBalance,
     transactions, addTransaction, removeTransaction,
     bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, removeTopup, updateBillBalance,
+    salaries, addSalary, removeSalary,
+    extras, addExtra, removeExtra,
     totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
   };
 }
