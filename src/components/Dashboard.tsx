@@ -1,4 +1,4 @@
-import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, RotateCcw } from "lucide-react";
+import { TrendingUp, TrendingDown, Wallet, CreditCard, PiggyBank, RotateCcw, Banknote, Gift } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface DashboardProps {
@@ -7,6 +7,8 @@ interface DashboardProps {
   monthlySubscriptionsCost: number;
   totalCreditsMonthly: number;
   totalSavings: number;
+  totalSalaries: number;
+  totalExtras: number;
 }
 
 function StatCard({ icon: Icon, label, value, variant }: {
@@ -36,7 +38,7 @@ function StatCard({ icon: Icon, label, value, variant }: {
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
-export default function Dashboard({ totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings }: DashboardProps) {
+export default function Dashboard({ totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings, totalSalaries, totalExtras }: DashboardProps) {
   const balance = totalIncome - totalExpenses;
 
   return (
@@ -47,8 +49,10 @@ export default function Dashboard({ totalIncome, totalExpenses, monthlySubscript
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard icon={TrendingUp} label="Total Ganhos" value={fmt(totalIncome)} variant="income" />
-        <StatCard icon={TrendingDown} label="Total Gastos" value={fmt(totalExpenses)} variant="expense" />
+        <StatCard icon={Banknote} label="Ordenados" value={fmt(totalSalaries)} variant="income" />
+        <StatCard icon={Gift} label="Extras" value={fmt(totalExtras)} variant="income" />
+        <StatCard icon={TrendingUp} label="Total Rendimentos" value={fmt(totalSalaries + totalExtras)} variant="income" />
+        <StatCard icon={TrendingDown} label="Total Despesas" value={fmt(totalExpenses)} variant="expense" />
         <StatCard icon={Wallet} label="Balanço" value={fmt(balance)} variant={balance >= 0 ? "income" : "expense"} />
         <StatCard icon={RotateCcw} label="Subscrições / mês" value={fmt(monthlySubscriptionsCost)} variant="expense" />
         <StatCard icon={CreditCard} label="Créditos / mês" value={fmt(totalCreditsMonthly)} variant="expense" />
