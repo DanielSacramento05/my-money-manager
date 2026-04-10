@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import type { Subscription, Credit, SavingsAccount, Transaction, Bill } from "@/types/finance";
+import type { Subscription, Credit, SavingsAccount, Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
 import { api } from "@/lib/api";
 
 export function useFinanceData() {
@@ -8,6 +8,8 @@ export function useFinanceData() {
   const [savings, setSavings] = useState<SavingsAccount[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
+  const [salaries, setSalaries] = useState<Salary[]>([]);
+  const [extras, setExtras] = useState<ExtraIncome[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,13 +19,17 @@ export function useFinanceData() {
       api.savings.list(),
       api.transactions.list(),
       api.bills.list(),
+      api.income.salaries.list(),
+      api.income.extras.list(),
     ])
-      .then(([subs, creds, savs, txs, bls]) => {
+      .then(([subs, creds, savs, txs, bls, sals, exts]) => {
         setSubscriptions(subs);
         setCredits(creds);
         setSavings(savs);
         setTransactions(txs);
         setBills(bls);
+        setSalaries(sals);
+        setExtras(exts);
       })
       .catch(console.error)
       .finally(() => setLoading(false));
