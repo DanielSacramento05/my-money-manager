@@ -92,6 +92,16 @@ export default function Index() {
         {activeTab === "transactions" && (
           <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onRemove={data.removeTransaction} />
         )}
+        {activeTab === "income" && (
+          <IncomePanel
+            salaries={data.salaries}
+            extras={data.extras}
+            onAddSalary={data.addSalary}
+            onRemoveSalary={data.removeSalary}
+            onAddExtra={data.addExtra}
+            onRemoveExtra={data.removeExtra}
+          />
+        )}
       </main>
     </div>
   );
