@@ -30,7 +30,7 @@ interface Props {
 export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
-  const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", netAmount: "", date: new Date().toISOString().split("T")[0] });
+  const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", date: new Date().toISOString().split("T")[0] });
   const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
 
   const handleSalarySubmit = (e: React.FormEvent) => {
@@ -39,10 +39,9 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
     onAddSalary({
       source: salaryForm.source,
       amount: parseFloat(salaryForm.amount),
-      netAmount: salaryForm.netAmount ? parseFloat(salaryForm.netAmount) : undefined,
       date: salaryForm.date,
     });
-    setSalaryForm({ source: "", amount: "", netAmount: "", date: new Date().toISOString().split("T")[0] });
+    setSalaryForm({ source: "", amount: "", date: new Date().toISOString().split("T")[0] });
     setSalaryOpen(false);
   };
 
@@ -100,8 +99,7 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
               <DialogHeader><DialogTitle>Novo Ordenado</DialogTitle></DialogHeader>
               <form onSubmit={handleSalarySubmit} className="space-y-4">
                 <Input placeholder="Empresa / Fonte" value={salaryForm.source} onChange={(e) => setSalaryForm({ ...salaryForm, source: e.target.value })} />
-                <Input placeholder="Valor bruto (€)" type="number" step="0.01" value={salaryForm.amount} onChange={(e) => setSalaryForm({ ...salaryForm, amount: e.target.value })} />
-                <Input placeholder="Valor líquido (€) (opcional)" type="number" step="0.01" value={salaryForm.netAmount} onChange={(e) => setSalaryForm({ ...salaryForm, netAmount: e.target.value })} />
+                <Input placeholder="Valor líquido (€)" type="number" step="0.01" value={salaryForm.amount} onChange={(e) => setSalaryForm({ ...salaryForm, amount: e.target.value })} />
                 <Input type="date" value={salaryForm.date} onChange={(e) => setSalaryForm({ ...salaryForm, date: e.target.value })} />
                 <Button type="submit" className="w-full">Guardar</Button>
               </form>
@@ -128,9 +126,6 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <span className="font-display font-bold text-primary">{fmt(s.amount)}</span>
-                      {s.netAmount && (
-                        <p className="text-xs text-muted-foreground">Líquido: {fmt(s.netAmount)}</p>
-                      )}
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => onRemoveSalary(s.id)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
