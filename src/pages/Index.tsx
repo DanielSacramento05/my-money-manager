@@ -13,7 +13,7 @@ import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Rece
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "income", label: "Rendimentos", icon: Wallet },
-  { id: "transactions", label: "Transações", icon: ArrowLeftRight },
+  { id: "transactions", label: "Despesas", icon: ArrowLeftRight },
   { id: "bills", label: "Contas Fixas", icon: Receipt },
   { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
   { id: "credits", label: "Créditos", icon: CreditCard },
@@ -50,12 +50,14 @@ export default function Index() {
 
       <main className="flex-1 p-6 md:p-8">
         {activeTab === "dashboard" && (
-          <Dashboard
+        <Dashboard
             totalIncome={data.totalIncome}
             totalExpenses={data.totalExpenses}
             monthlySubscriptionsCost={data.monthlySubscriptionsCost}
             totalCreditsMonthly={data.totalCreditsMonthly}
             totalSavings={data.totalSavings}
+            totalSalaries={data.salaries.reduce((sum, s) => sum + s.amount, 0)}
+            totalExtras={data.extras.reduce((sum, e) => sum + e.amount, 0)}
           />
         )}
         {activeTab === "bills" && (

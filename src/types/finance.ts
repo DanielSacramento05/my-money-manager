@@ -84,3 +84,16 @@ export interface ExtraIncome {
 }
 
 export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions" | "income";
+
+export const EXPENSE_CATEGORIES = [
+  "Casa",
+  "Jantar Fora",
+  "Lazer",
+  "Supermercado",
+  "Transportes",
+  "Saúde",
+  "Roupa",
+  "Educação",
+  "Viagens",
+  "Outros",
+] as const;
