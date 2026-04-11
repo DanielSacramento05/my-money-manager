@@ -19,6 +19,7 @@ def create_salary():
         amount=data["amount"],
         date=data["date"],
         net_amount=data.get("netAmount"),
+        person=data.get("person", "Daniel"),
     )
     db.session.add(item)
     db.session.commit()

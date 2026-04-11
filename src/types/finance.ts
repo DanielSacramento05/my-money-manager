@@ -72,8 +72,11 @@ export interface Salary {
   source: string;
   amount: number;
   netAmount?: number;
+  person: string;
   date: string;
 }
+
+export const PEOPLE = ["Daniel", "Iara"] as const;
 
 export interface ExtraIncome {
   id: string;
