@@ -67,7 +67,7 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
   // Group salaries by person
   const people = [...new Set(salaries.map((s) => s.person))];
   // Ensure PEOPLE order
-  const orderedPeople = [...PEOPLE].filter((p) => people.includes(p));
+  const orderedPeople: string[] = [...PEOPLE].filter((p) => people.includes(p));
   // Add any extra people not in PEOPLE constant
   people.forEach((p) => { if (!orderedPeople.includes(p)) orderedPeople.push(p); });
 
