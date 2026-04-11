@@ -64,25 +64,54 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
   const totalSalaries = salaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = extras.reduce((s, x) => s + x.amount, 0);
 
+  // Group salaries by person
+  const people = [...new Set(salaries.map((s) => s.person))];
+  // Ensure PEOPLE order
+  const orderedPeople = [...PEOPLE].filter((p) => people.includes(p));
+  // Add any extra people not in PEOPLE constant
+  people.forEach((p) => { if (!orderedPeople.includes(p)) orderedPeople.push(p); });
+
+  const groupedByPerson = orderedPeople.map((person) => ({
+    person,
+    color: PERSON_COLORS[person] || "hsl(200, 50%, 50%)",
+    salaries: salaries.filter((s) => s.person === person).sort((a, b) => b.date.localeCompare(a.date)),
+    total: salaries.filter((s) => s.person === person).reduce((sum, s) => sum + s.amount, 0),
+  }));
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-display font-bold">Rendimentos</h1>
-        <p className="text-muted-foreground mt-1">Ordenados e outras entradas de dinheiro</p>
-      </div>
-
-      {/* Charts */}
-      <IncomeCharts salaries={salaries} extras={extras} />
-
-      {/* Salaries section */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-display font-semibold flex items-center gap-2">
-            <Briefcase className="h-5 w-5 text-primary" /> Ordenados
-          </h2>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-display font-bold">Rendimentos</h1>
+          <p className="text-muted-foreground mt-1">Ordenados e outras entradas de dinheiro</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Dialog open={extraOpen} onOpenChange={setExtraOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm"><Plus className="h-4 w-4 mr-2" />Extra</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Nova Entrada Extra</DialogTitle></DialogHeader>
+              <form onSubmit={handleExtraSubmit} className="space-y-4">
+                <Input placeholder="Descrição" value={extraForm.description} onChange={(e) => setExtraForm({ ...extraForm, description: e.target.value })} />
+                <Input placeholder="Valor (€)" type="number" step="0.01" value={extraForm.amount} onChange={(e) => setExtraForm({ ...extraForm, amount: e.target.value })} />
+                <Select value={extraForm.category} onValueChange={(v) => setExtraForm({ ...extraForm, category: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {extraCategories.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input type="date" value={extraForm.date} onChange={(e) => setExtraForm({ ...extraForm, date: e.target.value })} />
+                <Button type="submit" className="w-full">Guardar</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
           <Dialog open={salaryOpen} onOpenChange={setSalaryOpen}>
             <DialogTrigger asChild>
-              <Button size="sm"><Plus className="h-4 w-4 mr-2" />Adicionar</Button>
+              <Button size="sm"><Plus className="h-4 w-4 mr-2" />Ordenado</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Novo Ordenado</DialogTitle></DialogHeader>
@@ -103,98 +132,97 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
             </DialogContent>
           </Dialog>
         </div>
+      </div>
 
-        {salaries.length === 0 ? (
-          <Card><CardContent className="p-6 text-center text-muted-foreground">Sem ordenados registados.</CardContent></Card>
-        ) : (
-          <div className="grid gap-2">
-            {salaries.map((s) => (
-              <Card key={s.id} className="animate-fade-in">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-1.5 rounded-lg" style={{ backgroundColor: `${PERSON_COLORS[s.person] || "hsl(200, 50%, 50%)"}20`, color: PERSON_COLORS[s.person] || "hsl(200, 50%, 50%)" }}>
-                      <User className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{s.source}</p>
-                      <p className="text-xs text-muted-foreground">{s.person} · {fmtDate(s.date)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <span className="font-display font-bold text-primary">{fmt(s.amount)}</span>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => onRemoveSalary(s.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+      {/* 3-column grid like Bills */}
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.5fr_1.5fr] gap-6">
+        {/* Column 1: List grouped by person + extras */}
+        <div className="space-y-4">
+          {salaries.length > 0 && (
+            <Card>
+              <CardContent className="p-3">
+                <p className="text-xs text-muted-foreground">Total Rendimentos</p>
+                <p className="text-lg font-display font-bold">{fmt(totalSalaries + totalExtras)}</p>
+              </CardContent>
+            </Card>
+          )}
 
-      {/* Extra Income section */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-display font-semibold flex items-center gap-2">
-            <Gift className="h-5 w-5 text-accent" /> Entradas Extra
-          </h2>
-          <Dialog open={extraOpen} onOpenChange={setExtraOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm"><Plus className="h-4 w-4 mr-2" />Adicionar</Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>Nova Entrada Extra</DialogTitle></DialogHeader>
-              <form onSubmit={handleExtraSubmit} className="space-y-4">
-                <Input placeholder="Descrição" value={extraForm.description} onChange={(e) => setExtraForm({ ...extraForm, description: e.target.value })} />
-                <Input placeholder="Valor (€)" type="number" step="0.01" value={extraForm.amount} onChange={(e) => setExtraForm({ ...extraForm, amount: e.target.value })} />
-                <Select value={extraForm.category} onValueChange={(v) => setExtraForm({ ...extraForm, category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {extraCategories.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+          {salaries.length === 0 && extras.length === 0 ? (
+            <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Sem rendimentos registados. Adiciona o primeiro!</CardContent></Card>
+          ) : (
+            <div className="space-y-4">
+              {/* Salaries grouped by person */}
+              {groupedByPerson.map(({ person, color, salaries: personSalaries, total }) => (
+                <div key={person} className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <User className="h-3.5 w-3.5" style={{ color }} />
+                      <span>{person}</span>
+                    </div>
+                    <span className="text-xs font-semibold" style={{ color }}>{fmt(total)}</span>
+                  </div>
+                  <div className="grid gap-1.5">
+                    {personSalaries.map((s) => (
+                      <Card key={s.id} className="animate-fade-in">
+                        <CardContent className="p-3 flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-base truncate">{s.source}</p>
+                            <p className="text-xs text-muted-foreground">{fmtDate(s.date)}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-display font-bold text-primary">{fmt(s.amount)}</span>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveSalary(s.id)}>
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
                     ))}
-                  </SelectContent>
-                </Select>
-                <Input type="date" value={extraForm.date} onChange={(e) => setExtraForm({ ...extraForm, date: e.target.value })} />
-                <Button type="submit" className="w-full">Guardar</Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+                  </div>
+                </div>
+              ))}
+
+              {/* Extra Income */}
+              {extras.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      <Gift className="h-3.5 w-3.5 text-accent" />
+                      <span>Entradas Extra</span>
+                    </div>
+                    <span className="text-xs font-semibold text-success">{fmt(totalExtras)}</span>
+                  </div>
+                  <div className="grid gap-1.5">
+                    {extras.map((ex) => (
+                      <Card key={ex.id} className="animate-fade-in">
+                        <CardContent className="p-3 flex items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-base truncate">{ex.description}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {extraCategories.find((c) => c.value === ex.category)?.label || ex.category} · {fmtDate(ex.date)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-display font-bold text-success">+{fmt(ex.amount)}</span>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveExtra(ex.id)}>
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {extras.length === 0 ? (
-          <Card><CardContent className="p-6 text-center text-muted-foreground">Sem entradas extra registadas.</CardContent></Card>
-        ) : (
-          <div className="grid gap-2">
-            {extras.map((ex) => (
-              <Card key={ex.id} className="animate-fade-in">
-                <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-1.5 rounded-lg bg-accent/10 text-accent">
-                      <Gift className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{ex.description}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {extraCategories.find((c) => c.value === ex.category)?.label || ex.category} · {fmtDate(ex.date)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-display font-bold text-success">+{fmt(ex.amount)}</span>
-                    <Button variant="ghost" size="icon" onClick={() => onRemoveExtra(ex.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+        {/* Columns 2-3: Charts */}
+        <div className="lg:col-span-2">
+          <IncomeCharts salaries={salaries} extras={extras} />
+        </div>
+      </div>
     </div>
   );
 }
