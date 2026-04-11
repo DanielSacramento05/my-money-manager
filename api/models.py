@@ -155,6 +155,7 @@ class Salary(db.Model):
     source = db.Column(db.String(255), nullable=False)
     amount = db.Column(db.Float, nullable=False)
     net_amount = db.Column(db.Float, nullable=True)
+    person = db.Column(db.String(50), nullable=False, default="Daniel")
     date = db.Column(db.String(20), nullable=False)
 
     def to_dict(self):
@@ -163,6 +164,7 @@ class Salary(db.Model):
             "source": self.source,
             "amount": self.amount,
             "netAmount": self.net_amount,
+            "person": self.person,
             "date": self.date,
         }
 

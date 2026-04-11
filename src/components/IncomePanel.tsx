@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { Salary, ExtraIncome } from "@/types/finance";
+import { PEOPLE } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Briefcase, Gift } from "lucide-react";
+import { Plus, Trash2, Briefcase, Gift, User } from "lucide-react";
+import IncomeCharts from "@/components/IncomeCharts";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
@@ -17,6 +19,11 @@ const extraCategories = [
   { value: "bonus", label: "Bónus" },
   { value: "outro", label: "Outro" },
 ];
+
+const PERSON_COLORS: Record<string, string> = {
+  Daniel: "hsl(200, 70%, 50%)",
+  Iara: "hsl(340, 60%, 50%)",
+};
 
 interface Props {
   salaries: Salary[];
@@ -30,7 +37,7 @@ interface Props {
 export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
-  const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", date: new Date().toISOString().split("T")[0] });
+  const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });
   const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
 
   const handleSalarySubmit = (e: React.FormEvent) => {
@@ -39,9 +46,10 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
     onAddSalary({
       source: salaryForm.source,
       amount: parseFloat(salaryForm.amount),
+      person: salaryForm.person,
       date: salaryForm.date,
     });
-    setSalaryForm({ source: "", amount: "", date: new Date().toISOString().split("T")[0] });
+    setSalaryForm({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });
     setSalaryOpen(false);
   };
 
@@ -63,27 +71,8 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
         <p className="text-muted-foreground mt-1">Ordenados e outras entradas de dinheiro</p>
       </div>
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Total Ordenados</p>
-            <p className="text-2xl font-display font-bold text-primary mt-1">{fmt(totalSalaries)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Total Extras</p>
-            <p className="text-2xl font-display font-bold text-accent mt-1">{fmt(totalExtras)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-sm text-muted-foreground">Total Geral</p>
-            <p className="text-2xl font-display font-bold text-success mt-1">{fmt(totalSalaries + totalExtras)}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Charts */}
+      <IncomeCharts salaries={salaries} extras={extras} />
 
       {/* Salaries section */}
       <section className="space-y-4">
@@ -98,6 +87,14 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
             <DialogContent>
               <DialogHeader><DialogTitle>Novo Ordenado</DialogTitle></DialogHeader>
               <form onSubmit={handleSalarySubmit} className="space-y-4">
+                <Select value={salaryForm.person} onValueChange={(v) => setSalaryForm({ ...salaryForm, person: v })}>
+                  <SelectTrigger><SelectValue placeholder="Pessoa" /></SelectTrigger>
+                  <SelectContent>
+                    {PEOPLE.map((p) => (
+                      <SelectItem key={p} value={p}>{p}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Input placeholder="Empresa / Fonte" value={salaryForm.source} onChange={(e) => setSalaryForm({ ...salaryForm, source: e.target.value })} />
                 <Input placeholder="Valor líquido (€)" type="number" step="0.01" value={salaryForm.amount} onChange={(e) => setSalaryForm({ ...salaryForm, amount: e.target.value })} />
                 <Input type="date" value={salaryForm.date} onChange={(e) => setSalaryForm({ ...salaryForm, date: e.target.value })} />
@@ -115,12 +112,12 @@ export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSal
               <Card key={s.id} className="animate-fade-in">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
-                      <Briefcase className="h-4 w-4" />
+                    <div className="p-1.5 rounded-lg" style={{ backgroundColor: `${PERSON_COLORS[s.person] || "hsl(200, 50%, 50%)"}20`, color: PERSON_COLORS[s.person] || "hsl(200, 50%, 50%)" }}>
+                      <User className="h-4 w-4" />
                     </div>
                     <div>
                       <p className="font-medium">{s.source}</p>
-                      <p className="text-xs text-muted-foreground">{fmtDate(s.date)}</p>
+                      <p className="text-xs text-muted-foreground">{s.person} · {fmtDate(s.date)}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

@@ -1,0 +1,1 @@
+ALTER TABLE salaries ADD COLUMN person VARCHAR(50) NOT NULL DEFAULT 'Daniel';
