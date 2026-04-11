@@ -3,7 +3,7 @@ import type { Salary, ExtraIncome } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell,
+  Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
 } from "recharts";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
@@ -13,22 +13,6 @@ const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
 const PERSON_COLORS: Record<string, string> = {
   Daniel: "hsl(200, 70%, 50%)",
   Iara: "hsl(340, 60%, 50%)",
-};
-
-const EXTRA_CATEGORY_LABELS: Record<string, string> = {
-  irs: "Devolução IRS",
-  presente: "Presente",
-  subsidio: "Subsídio",
-  bonus: "Bónus",
-  outro: "Outro",
-};
-
-const EXTRA_COLORS: Record<string, string> = {
-  irs: "hsl(158, 64%, 40%)",
-  presente: "hsl(258, 60%, 55%)",
-  subsidio: "hsl(45, 90%, 50%)",
-  bonus: "hsl(15, 80%, 55%)",
-  outro: "hsl(200, 40%, 60%)",
 };
 
 function getMonthKey(d: Date) {
@@ -44,7 +28,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
   const now = new Date();
   const currentMonthKey = getMonthKey(now);
 
-  // Generate last 6 months
   const months = useMemo(() => {
     const m: string[] = [];
     for (let i = 5; i >= 0; i--) {
@@ -54,7 +37,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
     return m;
   }, [now]);
 
-  // Last 12 months for heatmap
   const heatmapMonths = useMemo(() => {
     const m: string[] = [];
     for (let i = 11; i >= 0; i--) {
@@ -66,7 +48,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
 
   const people = useMemo(() => [...new Set(salaries.map((s) => s.person))], [salaries]);
 
-  // Monthly salary data per person
   const monthlyData = useMemo(() => {
     return months.map((month) => {
       const entry: Record<string, any> = { month, monthLabel: "" };
@@ -82,7 +63,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
         total += sum;
       });
 
-      // Add extras
       const extrasSum = extras
         .filter((e) => e.date.startsWith(month))
         .reduce((acc, e) => acc + e.amount, 0);
@@ -92,7 +72,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
     });
   }, [months, salaries, extras, people]);
 
-  // Summary cards
   const currentData = monthlyData.find((d) => d.month === currentMonthKey);
   const currentTotal = currentData?.total || 0;
   const currentIdx = monthlyData.findIndex((d) => d.month === currentMonthKey);
@@ -102,23 +81,6 @@ export default function IncomeCharts({ salaries, extras }: Props) {
   const avgMonthly = monthlyData.length > 0
     ? monthlyData.reduce((s, d) => s + d.total, 0) / monthlyData.length
     : 0;
-
-  // Per-person bars
-  const personBars = useMemo(() => {
-    return people.map((person) => {
-      const currentAmount = salaries
-        .filter((s) => s.person === person && s.date.startsWith(currentMonthKey))
-        .reduce((acc, s) => acc + s.amount, 0);
-      const allMonthAmounts = months.map((m) =>
-        salaries.filter((s) => s.person === person && s.date.startsWith(m)).reduce((acc, s) => acc + s.amount, 0)
-      ).filter((v) => v > 0);
-      const avg = allMonthAmounts.length > 0 ? allMonthAmounts.reduce((s, v) => s + v, 0) / allMonthAmounts.length : currentAmount;
-      const change = avg > 0 ? ((currentAmount - avg) / avg) * 100 : 0;
-      return { person, current: currentAmount, avg: Math.round(avg * 100) / 100, change: Math.round(change * 10) / 10, color: PERSON_COLORS[person] || "hsl(200, 50%, 50%)" };
-    });
-  }, [people, salaries, months, currentMonthKey]);
-
-  const maxPersonValue = Math.max(...personBars.map((p) => Math.max(p.current, p.avg)), 1);
 
   // Heatmap data per person
   const heatmapData = useMemo(() => {
@@ -238,110 +200,64 @@ export default function IncomeCharts({ salaries, extras }: Props) {
         </Card>
       )}
 
-      {/* Per-person bars + Evolution chart */}
-      <div className="grid grid-cols-2 gap-5">
-        {/* Per-person breakdown */}
-        <Card className="h-full">
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Por Pessoa
-            </h3>
-            <div className="space-y-3">
-              {personBars.map((p) => (
-                <div key={p.person} className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-2">
-                      <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
-                      <span className="font-medium">{p.person}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold">{fmt(p.current)}</span>
-                      <span className="text-xs text-muted-foreground">média {fmt(p.avg)}</span>
-                      <span className={`text-xs font-medium flex items-center gap-0.5 ${
-                        p.change > 0 ? "text-success" : p.change < 0 ? "text-destructive" : "text-muted-foreground"
-                      }`}>
-                        {Math.abs(p.change)}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="relative h-3 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="absolute top-0 h-full w-0.5 bg-foreground/30 z-10"
-                      style={{ left: `${(p.avg / maxPersonValue) * 100}%` }}
-                    />
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${(p.current / maxPersonValue) * 100}%`,
-                        backgroundColor: p.color,
-                      }}
-                    />
-                  </div>
-                </div>
+      {/* Evolution chart */}
+      <Card>
+        <CardContent className="p-5">
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+            Evolução Mensal
+          </h3>
+          <ChartContainer config={chartConfig} className="aspect-[3/2] max-h-[320px]">
+            <ComposedChart data={monthlyData}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="monthLabel" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+              <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    formatter={(value, name) => {
+                      const label = name === "total" ? "Total" : name === "extras" ? "Extras" : (name as string);
+                      return (
+                        <span className="flex items-center justify-between gap-4">
+                          <span>{label}</span>
+                          <span className="font-mono font-medium">{fmt(value as number)}</span>
+                        </span>
+                      );
+                    }}
+                  />
+                }
+              />
+              <Legend iconSize={10} wrapperStyle={{ fontSize: "12px" }} />
+              {people.map((person, i) => (
+                <Bar
+                  key={person}
+                  dataKey={person}
+                  name={person}
+                  stackId="a"
+                  fill={PERSON_COLORS[person] || "hsl(200, 50%, 50%)"}
+                  radius={i === people.length - 1 && extras.length === 0 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
+                />
               ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Evolution chart */}
-        <Card className="h-full">
-          <CardContent className="p-5">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-              Evolução Mensal
-            </h3>
-            <ChartContainer config={chartConfig} className="aspect-[3/2] max-h-[320px]">
-              <ComposedChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                <XAxis dataKey="monthLabel" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      formatter={(value, name) => {
-                        const label = name === "total" ? "Total" : name === "extras" ? "Extras" : (name as string);
-                        return (
-                          <span className="flex items-center justify-between gap-4">
-                            <span>{label}</span>
-                            <span className="font-mono font-medium">{fmt(value as number)}</span>
-                          </span>
-                        );
-                      }}
-                    />
-                  }
+              {extras.length > 0 && (
+                <Bar
+                  dataKey="extras"
+                  name="extras"
+                  stackId="a"
+                  fill="hsl(45, 90%, 50%)"
+                  radius={[3, 3, 0, 0]}
                 />
-                <Legend iconSize={10} wrapperStyle={{ fontSize: "12px" }} />
-                {people.map((person, i) => (
-                  <Bar
-                    key={person}
-                    dataKey={person}
-                    name={person}
-                    stackId="a"
-                    fill={PERSON_COLORS[person] || "hsl(200, 50%, 50%)"}
-                    radius={i === people.length - 1 && extras.length === 0 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
-                  />
-                ))}
-                {extras.length > 0 && (
-                  <Bar
-                    dataKey="extras"
-                    name="extras"
-                    stackId="a"
-                    fill="hsl(45, 90%, 50%)"
-                    radius={[3, 3, 0, 0]}
-                  />
-                )}
-                <Line
-                  type="monotone"
-                  dataKey="total"
-                  name="total"
-                  stroke="hsl(var(--foreground))"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }}
-                />
-              </ComposedChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-      </div>
+              )}
+              <Line
+                type="monotone"
+                dataKey="total"
+                name="total"
+                stroke="hsl(var(--foreground))"
+                strokeWidth={2}
+                dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }}
+              />
+            </ComposedChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
     </div>
   );
 }
