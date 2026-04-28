@@ -106,6 +106,9 @@ export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "sav
 
 export const EXPENSE_CATEGORIES = [
   "Casa",
+  "Contas Fixas",
+  "Subscrições",
+  "Créditos",
   "Jantar Fora",
   "Lazer",
   "Supermercado",
