@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Transaction } from "@/types/finance";
 import { EXPENSE_CATEGORIES } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,12 +6,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, TrendingDown } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import CSVImportDialog from "./CSVImportDialog";
 import { api } from "@/lib/api";
+import { useExpensesChartData, ExpensesSummaryCards, ExpensesCategoryPie, ExpensesEvolutionChart } from "./ExpensesCharts";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
+
+function getMonthLabel(month: string) {
+  const [year, m] = month.split("-");
+  const date = new Date(parseInt(year), parseInt(m) - 1);
+  return date.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+}
+
+function getCurrentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
 
 interface Props {
   transactions: Transaction[];
@@ -22,13 +34,13 @@ interface Props {
 
 export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove }: Props) {
   const [open, setOpen] = useState(false);
+  const [expandedMonth, setExpandedMonth] = useState<string | null>(getCurrentMonth());
   const [form, setForm] = useState({ description: "", amount: "", category: EXPENSE_CATEGORIES[0] as string, date: new Date().toISOString().split("T")[0] });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.description || !form.amount) return;
     await onAdd({ ...form, amount: parseFloat(form.amount), type: "expense" });
-    // Learn rule (manual)
     try {
       await api.categoryRules.upsert({
         pattern: form.description.trim().toLowerCase(),
@@ -40,7 +52,28 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
     setOpen(false);
   };
 
-  const expenses = transactions.filter((tx) => tx.type === "expense");
+  const expenses = useMemo(() => transactions.filter((tx) => tx.type === "expense"), [transactions]);
+
+  // Group by month
+  const groupedByMonth = useMemo(() => {
+    const map = new Map<string, Transaction[]>();
+    expenses.forEach((tx) => {
+      const key = tx.date.slice(0, 7);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(tx);
+    });
+    return [...map.entries()]
+      .map(([month, txs]) => ({
+        month,
+        label: getMonthLabel(month),
+        transactions: txs.sort((a, b) => b.date.localeCompare(a.date)),
+        total: txs.reduce((s, t) => s + t.amount, 0),
+      }))
+      .sort((a, b) => b.month.localeCompare(a.month));
+  }, [expenses]);
+
+  const chartData = useExpensesChartData(expenses);
+  const totalAll = expenses.reduce((s, t) => s + t.amount, 0);
 
   return (
     <div className="space-y-6">
@@ -76,35 +109,76 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
         </div>
       </div>
 
-      {expenses.length === 0 ? (
-        <Card><CardContent className="p-8 text-center text-muted-foreground">Sem despesas registadas.</CardContent></Card>
-      ) : (
-        <div className="grid gap-2">
-          {expenses.map((tx) => (
-            <Card key={tx.id} className="animate-fade-in">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-lg bg-destructive/10 text-destructive">
-                    <TrendingDown className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-base">{tx.description}</p>
-                    <p className="text-sm text-muted-foreground">{tx.category} · {fmtDate(tx.date)}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-display font-bold text-destructive">
-                    -{fmt(tx.amount)}
-                  </span>
-                  <Button variant="ghost" size="icon" onClick={() => onRemove(tx.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.5fr_1.5fr] gap-6">
+        {/* Column 1: Expenses grouped by month */}
+        <div className="space-y-4">
+          {expenses.length > 0 && (
+            <Card>
+              <CardContent className="p-3">
+                <p className="text-xs text-muted-foreground">Total registado</p>
+                <p className="text-lg font-display font-bold">{fmt(totalAll)}</p>
               </CardContent>
             </Card>
-          ))}
+          )}
+          {expenses.length === 0 ? (
+            <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Sem despesas registadas.</CardContent></Card>
+          ) : (
+            <div className="space-y-3">
+              {groupedByMonth.map(({ month, label, transactions: monthTxs, total }) => {
+                const isExpanded = expandedMonth === month;
+                return (
+                  <Card key={month} className="animate-fade-in">
+                    <CardContent className="p-0">
+                      <button
+                        onClick={() => setExpandedMonth(isExpanded ? null : month)}
+                        className="w-full p-3 flex items-center justify-between hover:bg-muted/50 transition-colors"
+                      >
+                        <div className="text-left">
+                          <p className="font-semibold text-base capitalize">{label}</p>
+                          <p className="text-xs text-muted-foreground">{monthTxs.length} {monthTxs.length === 1 ? "despesa" : "despesas"}</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-display font-bold text-destructive text-lg">-{fmt(total)}</span>
+                          {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                        </div>
+                      </button>
+                      {isExpanded && (
+                        <div className="border-t bg-muted/20 divide-y divide-border/50">
+                          {monthTxs.map((tx) => (
+                            <div key={tx.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium truncate">{tx.description}</p>
+                                <p className="text-xs text-muted-foreground">{tx.category} · {fmtDate(tx.date)}</p>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-sm font-semibold text-destructive">-{fmt(tx.amount)}</span>
+                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(tx.id)}>
+                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
+
+        {/* Columns 2-3: Charts */}
+        {chartData && (
+          <div className="lg:col-span-2 space-y-6">
+            <ExpensesSummaryCards data={chartData} />
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <ExpensesCategoryPie data={chartData} />
+              <ExpensesEvolutionChart data={chartData} />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
