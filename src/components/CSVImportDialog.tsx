@@ -203,8 +203,9 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
-  const allSelected = rows.length > 0 && rows.every((r) => r.selected);
-  const toggleAll = () => setRows((prev) => prev.map((r) => ({ ...r, selected: !allSelected })));
+  const selectable = rows.filter((r) => !r.duplicate);
+  const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
+  const toggleAll = () => setRows((prev) => prev.map((r) => (r.duplicate ? r : { ...r, selected: !allSelected })));
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
