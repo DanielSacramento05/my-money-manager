@@ -81,7 +81,13 @@ export default function Index() {
           />
         )}
         {activeTab === "credits" && (
-          <CreditsPanel credits={data.credits} onAdd={data.addCredit} onRemove={data.removeCredit} />
+          <CreditsPanel
+            credits={data.credits}
+            onAdd={data.addCredit}
+            onRemove={data.removeCredit}
+            onAddPayment={data.addCreditPayment}
+            onRemovePayment={data.removeCreditPayment}
+          />
         )}
         {activeTab === "savings" && (
           <SavingsPanel
