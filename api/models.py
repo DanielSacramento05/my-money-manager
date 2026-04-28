@@ -40,6 +40,7 @@ class Credit(db.Model):
     interest_rate = db.Column(db.Float, nullable=False)
     start_date = db.Column(db.String(20), nullable=False)
     end_date = db.Column(db.String(20), nullable=False)
+    payments = db.relationship("CreditPayment", backref="credit", cascade="all, delete-orphan", lazy=True)
 
     def to_dict(self):
         return {
@@ -51,6 +52,41 @@ class Credit(db.Model):
             "interestRate": self.interest_rate,
             "startDate": self.start_date,
             "endDate": self.end_date,
+            "payments": [p.to_dict() for p in sorted(self.payments, key=lambda x: x.date, reverse=True)],
+        }
+
+
+class CreditPayment(db.Model):
+    __tablename__ = "credit_payments"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    credit_id = db.Column(db.String(36), db.ForeignKey("credits.id"), nullable=False)
+    amount = db.Column(db.Float, nullable=False)
+    date = db.Column(db.String(20), nullable=False)
+    note = db.Column(db.String(255), nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "creditId": self.credit_id,
+            "amount": self.amount,
+            "date": self.date,
+            "note": self.note,
+        }
+
+
+class CategoryRule(db.Model):
+    __tablename__ = "category_rules"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    pattern = db.Column(db.String(255), nullable=False, unique=True)
+    category = db.Column(db.String(100), nullable=False)
+    is_manual = db.Column(db.Boolean, default=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "pattern": self.pattern,
+            "category": self.category,
+            "isManual": self.is_manual,
         }
 
 
