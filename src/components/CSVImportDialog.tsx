@@ -235,12 +235,20 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                {rows.filter((r) => r.selected).length} de {rows.length} selecionadas
-              </span>
+            <div className="flex items-center justify-between text-sm flex-wrap gap-2">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-muted-foreground">
+                  {rows.filter((r) => r.selected && !r.duplicate).length} de {rows.length} selecionadas
+                </span>
+                {rows.some((r) => r.duplicate) && (
+                  <Badge variant="secondary" className="gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    {rows.filter((r) => r.duplicate).length} duplicadas (ignoradas)
+                  </Badge>
+                )}
+              </div>
               <button onClick={toggleAll} className="text-primary hover:underline">
-                {allSelected ? "Desmarcar todas" : "Selecionar todas"}
+                {allSelected ? "Desmarcar todas" : "Selecionar todas (sem duplicadas)"}
               </button>
             </div>
             <ScrollArea className="h-[55vh] border rounded-lg">
@@ -256,15 +264,28 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="border-t hover:bg-muted/30">
+                    <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""}`}>
                       <td className="p-2">
-                        <Checkbox checked={r.selected} onCheckedChange={(v) => updateRow(i, { selected: !!v })} />
+                        <Checkbox
+                          checked={r.selected && !r.duplicate}
+                          disabled={r.duplicate}
+                          onCheckedChange={(v) => updateRow(i, { selected: !!v })}
+                        />
                       </td>
                       <td className="p-2 whitespace-nowrap">{r.date}</td>
-                      <td className="p-2 max-w-xs truncate" title={r.description}>{r.description}</td>
+                      <td className="p-2 max-w-xs truncate" title={r.description}>
+                        <div className="flex items-center gap-2">
+                          <span className="truncate">{r.description}</span>
+                          {r.duplicate && (
+                            <Badge variant="outline" className="text-[10px] px-1 py-0 border-destructive/40 text-destructive shrink-0">
+                              Duplicada
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
                       <td className="p-2 text-right font-medium text-destructive">-{fmt(r.amount)}</td>
                       <td className="p-2">
-                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })}>
+                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
                           <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -278,8 +299,8 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
             </ScrollArea>
             <DialogFooter>
               <Button variant="outline" onClick={() => { setRows([]); setError(null); }}>Voltar</Button>
-              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected).length === 0}>
-                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected).length} despesas`}
+              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected && !r.duplicate).length === 0}>
+                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected && !r.duplicate).length} despesas`}
               </Button>
             </DialogFooter>
           </>
