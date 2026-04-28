@@ -5,19 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Trash2 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Plus, Trash2, ChevronDown, Receipt } from "lucide-react";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
 
 interface Props {
   credits: Credit[];
   onAdd: (c: Omit<Credit, "id">) => void;
   onRemove: (id: string) => void;
+  onAddPayment: (creditId: string, payment: { amount: number; date: string; note?: string }) => Promise<void>;
+  onRemovePayment: (creditId: string, paymentId: string) => Promise<void>;
 }
 
-export default function CreditsPanel({ credits, onAdd, onRemove }: Props) {
+export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, onRemovePayment }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", totalAmount: "", remainingAmount: "", monthlyPayment: "", interestRate: "", startDate: "", endDate: "" });
+  const [payDialog, setPayDialog] = useState<{ creditId: string; defaultAmount: number } | null>(null);
+  const [payForm, setPayForm] = useState({ amount: "", date: new Date().toISOString().split("T")[0], note: "" });
+  const [openHistory, setOpenHistory] = useState<Record<string, boolean>>({});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +40,20 @@ export default function CreditsPanel({ credits, onAdd, onRemove }: Props) {
     });
     setForm({ name: "", totalAmount: "", remainingAmount: "", monthlyPayment: "", interestRate: "", startDate: "", endDate: "" });
     setOpen(false);
+  };
+
+  const openPay = (creditId: string, defaultAmount: number) => {
+    setPayDialog({ creditId, defaultAmount });
+    setPayForm({ amount: defaultAmount.toString(), date: new Date().toISOString().split("T")[0], note: "" });
+  };
+
+  const handlePay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payDialog) return;
+    const amount = parseFloat(payForm.amount);
+    if (!amount || amount <= 0) return;
+    await onAddPayment(payDialog.creditId, { amount, date: payForm.date, note: payForm.note || undefined });
+    setPayDialog(null);
   };
 
   return (
@@ -71,6 +92,8 @@ export default function CreditsPanel({ credits, onAdd, onRemove }: Props) {
           {credits.map((c) => {
             const paid = c.totalAmount - c.remainingAmount;
             const pct = c.totalAmount > 0 ? (paid / c.totalAmount) * 100 : 0;
+            const payments = c.payments || [];
+            const isOpen = openHistory[c.id] || false;
             return (
               <Card key={c.id} className="animate-fade-in">
                 <CardContent className="p-5 space-y-3">
@@ -79,9 +102,14 @@ export default function CreditsPanel({ credits, onAdd, onRemove }: Props) {
                       <p className="font-semibold text-lg">{c.name}</p>
                       <p className="text-sm text-muted-foreground">{c.interestRate}% juros · {fmt(c.monthlyPayment)}/mês</p>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => onRemove(c.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" onClick={() => openPay(c.id, c.monthlyPayment)}>
+                        <Receipt className="h-4 w-4 mr-1" />Pagar prestação
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => onRemove(c.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </div>
                   <div>
                     <div className="flex justify-between text-sm mb-1">
@@ -91,12 +119,62 @@ export default function CreditsPanel({ credits, onAdd, onRemove }: Props) {
                     <Progress value={pct} className="h-2" />
                   </div>
                   <p className="text-sm text-muted-foreground">Restam: {fmt(c.remainingAmount)}</p>
+
+                  <Collapsible open={isOpen} onOpenChange={(v) => setOpenHistory((h) => ({ ...h, [c.id]: v }))}>
+                    <CollapsibleTrigger asChild>
+                      <Button variant="ghost" size="sm" className="w-full justify-between">
+                        <span>Histórico de pagamentos ({payments.length})</span>
+                        <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-1 pt-2">
+                      {payments.length === 0 ? (
+                        <p className="text-sm text-muted-foreground text-center py-2">Sem pagamentos registados.</p>
+                      ) : (
+                        payments.map((p) => (
+                          <div key={p.id} className="flex items-center justify-between p-2 rounded-md bg-muted/40 text-sm">
+                            <div>
+                              <span className="font-medium">{fmtDate(p.date)}</span>
+                              {p.note && <span className="text-muted-foreground ml-2">· {p.note}</span>}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{fmt(p.amount)}</span>
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemovePayment(c.id, p.id)}>
+                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </CollapsibleContent>
+                  </Collapsible>
                 </CardContent>
               </Card>
             );
           })}
         </div>
       )}
+
+      <Dialog open={!!payDialog} onOpenChange={(v) => !v && setPayDialog(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Registar pagamento</DialogTitle></DialogHeader>
+          <form onSubmit={handlePay} className="space-y-4">
+            <div>
+              <label className="text-sm text-muted-foreground">Valor (€)</label>
+              <Input type="number" step="0.01" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground">Data</label>
+              <Input type="date" value={payForm.date} onChange={(e) => setPayForm({ ...payForm, date: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-sm text-muted-foreground">Nota (opcional)</label>
+              <Input placeholder="Ex: Prestação de Abril" value={payForm.note} onChange={(e) => setPayForm({ ...payForm, note: e.target.value })} />
+            </div>
+            <Button type="submit" className="w-full">Guardar pagamento</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,0 +1,268 @@
+import { useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Upload, FileText, AlertCircle } from "lucide-react";
+import { EXPENSE_CATEGORIES } from "@/types/finance";
+import { api } from "@/lib/api";
+import { toast } from "@/hooks/use-toast";
+
+const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
+
+interface ParsedRow {
+  date: string;
+  description: string;
+  amount: number;
+  category: string;
+  selected: boolean;
+}
+
+interface Props {
+  onImport: (txs: { description: string; amount: number; category: string; date: string; type: "expense" }[]) => Promise<void>;
+}
+
+// Parse PT number "-1.234,56" or "-1234,56"
+function parseAmount(raw: string): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
+  return parseFloat(cleaned);
+}
+
+// Parse PT date "DD-MM-YYYY" or "DD/MM/YYYY" → "YYYY-MM-DD"
+function parseDate(raw: string): string {
+  if (!raw) return new Date().toISOString().split("T")[0];
+  const m = raw.trim().match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  // ISO?
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.substring(0, 10);
+  return new Date().toISOString().split("T")[0];
+}
+
+function splitCSVLine(line: string, delim: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inQ = !inQ; continue; }
+    if (ch === delim && !inQ) { out.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((s) => s.trim());
+}
+
+function detectDelim(line: string): string {
+  const counts: Record<string, number> = { ";": 0, ",": 0, "\t": 0 };
+  for (const ch of line) if (ch in counts) counts[ch]++;
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function findCol(headers: string[], keywords: string[]): number {
+  return headers.findIndex((h) => {
+    const norm = h.toLowerCase().replace(/[^a-zà-ÿ]/gi, "");
+    return keywords.some((kw) => norm.includes(kw));
+  });
+}
+
+export default function CSVImportDialog({ onImport }: Props) {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<ParsedRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    try {
+      const text = await file.text();
+      // Try multiple encodings? text() uses utf-8 by default. Banks often use latin1.
+      // If we see replacement chars, retry as latin1
+      let content = text;
+      if (text.includes("\uFFFD")) {
+        const buf = await file.arrayBuffer();
+        content = new TextDecoder("iso-8859-1").decode(buf);
+      }
+
+      const lines = content.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) {
+        setError("Ficheiro vazio ou sem dados.");
+        return;
+      }
+
+      // Find header line (some banks have preamble lines)
+      let headerIdx = 0;
+      for (let i = 0; i < Math.min(lines.length, 15); i++) {
+        const lower = lines[i].toLowerCase();
+        if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
+          headerIdx = i;
+          break;
+        }
+      }
+      const delim = detectDelim(lines[headerIdx]);
+      const headers = splitCSVLine(lines[headerIdx], delim);
+      const dateCol = findCol(headers, ["data"]);
+      const descCol = findCol(headers, ["descri"]);
+      const amtCol = findCol(headers, ["montante", "valor"]);
+
+      if (dateCol < 0 || descCol < 0 || amtCol < 0) {
+        setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
+        return;
+      }
+
+      const parsed: { date: string; description: string; amount: number }[] = [];
+      for (let i = headerIdx + 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i], delim);
+        if (cols.length < headers.length) continue;
+        const amount = parseAmount(cols[amtCol]);
+        if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
+        parsed.push({
+          date: parseDate(cols[dateCol]),
+          description: cols[descCol],
+          amount: Math.abs(amount),
+        });
+      }
+
+      if (parsed.length === 0) {
+        setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
+        return;
+      }
+
+      // Get category suggestions
+      const matches = await api.categoryRules.match(parsed.map((p) => p.description));
+      const withCats: ParsedRow[] = parsed.map((p, i) => ({
+        ...p,
+        category: matches[i]?.category || "Outros",
+        selected: true,
+      }));
+      setRows(withCats);
+    } catch (err: any) {
+      setError(err.message || "Erro ao processar o ficheiro.");
+    }
+  };
+
+  const handleImport = async () => {
+    const selected = rows.filter((r) => r.selected);
+    if (selected.length === 0) return;
+    setImporting(true);
+    try {
+      // Save category rules (auto-learned) for each unique description→category pair
+      const seen = new Set<string>();
+      for (const r of selected) {
+        const key = r.description.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        try {
+          await api.categoryRules.upsert({ pattern: key, category: r.category, isManual: false });
+        } catch {}
+      }
+      await onImport(selected.map((r) => ({
+        description: r.description,
+        amount: r.amount,
+        category: r.category,
+        date: r.date,
+        type: "expense" as const,
+      })));
+      toast({ title: "Extrato importado", description: `${selected.length} despesas adicionadas.` });
+      setOpen(false);
+      setRows([]);
+    } catch (err: any) {
+      toast({ title: "Erro", description: err.message || "Falha ao importar.", variant: "destructive" });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const updateRow = (idx: number, patch: Partial<ParsedRow>) => {
+    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  };
+
+  const allSelected = rows.length > 0 && rows.every((r) => r.selected);
+  const toggleAll = () => setRows((prev) => prev.map((r) => ({ ...r, selected: !allSelected })));
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Upload className="h-4 w-4 mr-2" />Importar Extrato
+      </Button>
+      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Importar Extrato Bancário (CSV)</DialogTitle>
+        </DialogHeader>
+
+        {rows.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-12 border-2 border-dashed rounded-lg">
+            <FileText className="h-12 w-12 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground text-center max-w-md">
+              Seleciona o ficheiro CSV do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
+            </p>
+            <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={handleFile} className="hidden" />
+            <Button onClick={() => fileRef.current?.click()}>
+              <Upload className="h-4 w-4 mr-2" />Escolher ficheiro
+            </Button>
+            {error && (
+              <div className="flex items-start gap-2 text-sm text-destructive max-w-md">
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">
+                {rows.filter((r) => r.selected).length} de {rows.length} selecionadas
+              </span>
+              <button onClick={toggleAll} className="text-primary hover:underline">
+                {allSelected ? "Desmarcar todas" : "Selecionar todas"}
+              </button>
+            </div>
+            <ScrollArea className="flex-1 border rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 sticky top-0">
+                  <tr>
+                    <th className="p-2 w-10"></th>
+                    <th className="p-2 text-left">Data</th>
+                    <th className="p-2 text-left">Descrição</th>
+                    <th className="p-2 text-right">Valor</th>
+                    <th className="p-2 text-left">Categoria</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i} className="border-t hover:bg-muted/30">
+                      <td className="p-2">
+                        <Checkbox checked={r.selected} onCheckedChange={(v) => updateRow(i, { selected: !!v })} />
+                      </td>
+                      <td className="p-2 whitespace-nowrap">{r.date}</td>
+                      <td className="p-2 max-w-xs truncate" title={r.description}>{r.description}</td>
+                      <td className="p-2 text-right font-medium text-destructive">-{fmt(r.amount)}</td>
+                      <td className="p-2">
+                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })}>
+                          <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollArea>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setRows([]); setError(null); }}>Voltar</Button>
+              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected).length === 0}>
+                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected).length} despesas`}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

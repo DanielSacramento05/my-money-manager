@@ -21,6 +21,21 @@ export const api = {
     list: () => request<any[]>("/credits"),
     create: (data: any) => request<any>("/credits", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/credits/${id}`, { method: "DELETE" }),
+    addPayment: (creditId: string, data: { amount: number; date: string; note?: string }) =>
+      request<any>(`/credits/${creditId}/payments`, { method: "POST", body: JSON.stringify(data) }),
+    removePayment: (creditId: string, paymentId: string) =>
+      request<any>(`/credits/${creditId}/payments/${paymentId}`, { method: "DELETE" }),
+  },
+  categoryRules: {
+    list: () => request<any[]>("/category-rules"),
+    upsert: (data: { pattern: string; category: string; isManual?: boolean }) =>
+      request<any>("/category-rules", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/category-rules/${id}`, { method: "DELETE" }),
+    match: (descriptions: string[]) =>
+      request<{ description: string; category: string | null }[]>("/category-rules/match", {
+        method: "POST",
+        body: JSON.stringify({ descriptions }),
+      }),
   },
   savings: {
     list: () => request<any[]>("/savings"),
