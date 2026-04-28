@@ -221,7 +221,7 @@ export default function CSVImportDialog({ onImport }: Props) {
                 {allSelected ? "Desmarcar todas" : "Selecionar todas"}
               </button>
             </div>
-            <ScrollArea className="flex-1 border rounded-lg">
+            <ScrollArea className="h-[55vh] border rounded-lg">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
