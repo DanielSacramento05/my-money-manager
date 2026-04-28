@@ -17,6 +17,22 @@ export interface Credit {
   interestRate: number;
   startDate: string;
   endDate: string;
+  payments?: CreditPayment[];
+}
+
+export interface CreditPayment {
+  id: string;
+  creditId: string;
+  amount: number;
+  date: string;
+  note?: string;
+}
+
+export interface CategoryRule {
+  id: string;
+  pattern: string;
+  category: string;
+  isManual: boolean;
 }
 
 export interface SavingsAccount {
