@@ -4,8 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, FileText, AlertCircle } from "lucide-react";
-import { EXPENSE_CATEGORIES } from "@/types/finance";
+import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { EXPENSE_CATEGORIES, type Transaction } from "@/types/finance";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
@@ -17,10 +18,16 @@ interface ParsedRow {
   amount: number;
   category: string;
   selected: boolean;
+  duplicate: boolean;
 }
 
 interface Props {
   onImport: (txs: { description: string; amount: number; category: string; date: string; type: "expense" }[]) => Promise<void>;
+  existingTransactions: Transaction[];
+}
+
+function dupKey(date: string, description: string, amount: number) {
+  return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
 // Parse PT number "-1.234,56" or "-1234,56"
@@ -67,7 +74,7 @@ function findCol(headers: string[], keywords: string[]): number {
   });
 }
 
-export default function CSVImportDialog({ onImport }: Props) {
+export default function CSVImportDialog({ onImport, existingTransactions }: Props) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -132,13 +139,27 @@ export default function CSVImportDialog({ onImport }: Props) {
         return;
       }
 
+      // Existing dup index (against current expenses)
+      const existingKeys = new Set(
+        existingTransactions
+          .filter((t) => t.type === "expense")
+          .map((t) => dupKey(t.date, t.description, t.amount))
+      );
+
       // Get category suggestions
       const matches = await api.categoryRules.match(parsed.map((p) => p.description));
-      const withCats: ParsedRow[] = parsed.map((p, i) => ({
-        ...p,
-        category: matches[i]?.category || "Outros",
-        selected: true,
-      }));
+      const seenInFile = new Set<string>();
+      const withCats: ParsedRow[] = parsed.map((p, i) => {
+        const key = dupKey(p.date, p.description, p.amount);
+        const isDup = existingKeys.has(key) || seenInFile.has(key);
+        seenInFile.add(key);
+        return {
+          ...p,
+          category: matches[i]?.category || "Outros",
+          selected: !isDup,
+          duplicate: isDup,
+        };
+      });
       setRows(withCats);
     } catch (err: any) {
       setError(err.message || "Erro ao processar o ficheiro.");
@@ -146,7 +167,8 @@ export default function CSVImportDialog({ onImport }: Props) {
   };
 
   const handleImport = async () => {
-    const selected = rows.filter((r) => r.selected);
+    // Hard guard: never import duplicates even if user manually re-checked
+    const selected = rows.filter((r) => r.selected && !r.duplicate);
     if (selected.length === 0) return;
     setImporting(true);
     try {
@@ -181,8 +203,9 @@ export default function CSVImportDialog({ onImport }: Props) {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   };
 
-  const allSelected = rows.length > 0 && rows.every((r) => r.selected);
-  const toggleAll = () => setRows((prev) => prev.map((r) => ({ ...r, selected: !allSelected })));
+  const selectable = rows.filter((r) => !r.duplicate);
+  const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
+  const toggleAll = () => setRows((prev) => prev.map((r) => (r.duplicate ? r : { ...r, selected: !allSelected })));
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
@@ -213,12 +236,20 @@ export default function CSVImportDialog({ onImport }: Props) {
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                {rows.filter((r) => r.selected).length} de {rows.length} selecionadas
-              </span>
+            <div className="flex items-center justify-between text-sm flex-wrap gap-2">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-muted-foreground">
+                  {rows.filter((r) => r.selected && !r.duplicate).length} de {rows.length} selecionadas
+                </span>
+                {rows.some((r) => r.duplicate) && (
+                  <Badge variant="secondary" className="gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    {rows.filter((r) => r.duplicate).length} duplicadas (ignoradas)
+                  </Badge>
+                )}
+              </div>
               <button onClick={toggleAll} className="text-primary hover:underline">
-                {allSelected ? "Desmarcar todas" : "Selecionar todas"}
+                {allSelected ? "Desmarcar todas" : "Selecionar todas (sem duplicadas)"}
               </button>
             </div>
             <ScrollArea className="h-[55vh] border rounded-lg">
@@ -234,15 +265,28 @@ export default function CSVImportDialog({ onImport }: Props) {
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className="border-t hover:bg-muted/30">
+                    <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""}`}>
                       <td className="p-2">
-                        <Checkbox checked={r.selected} onCheckedChange={(v) => updateRow(i, { selected: !!v })} />
+                        <Checkbox
+                          checked={r.selected && !r.duplicate}
+                          disabled={r.duplicate}
+                          onCheckedChange={(v) => updateRow(i, { selected: !!v })}
+                        />
                       </td>
                       <td className="p-2 whitespace-nowrap">{r.date}</td>
-                      <td className="p-2 max-w-xs truncate" title={r.description}>{r.description}</td>
+                      <td className="p-2 max-w-xs truncate" title={r.description}>
+                        <div className="flex items-center gap-2">
+                          <span className="truncate">{r.description}</span>
+                          {r.duplicate && (
+                            <Badge variant="outline" className="text-[10px] px-1 py-0 border-destructive/40 text-destructive shrink-0">
+                              Duplicada
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
                       <td className="p-2 text-right font-medium text-destructive">-{fmt(r.amount)}</td>
                       <td className="p-2">
-                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })}>
+                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
                           <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -256,8 +300,8 @@ export default function CSVImportDialog({ onImport }: Props) {
             </ScrollArea>
             <DialogFooter>
               <Button variant="outline" onClick={() => { setRows([]); setError(null); }}>Voltar</Button>
-              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected).length === 0}>
-                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected).length} despesas`}
+              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected && !r.duplicate).length === 0}>
+                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected && !r.duplicate).length} despesas`}
               </Button>
             </DialogFooter>
           </>
