@@ -58,6 +58,14 @@ export function useFinanceData() {
     await api.credits.remove(id);
     setCredits((prev) => prev.filter((c) => c.id !== id));
   }, []);
+  const addCreditPayment = useCallback(async (creditId: string, payment: { amount: number; date: string; note?: string }) => {
+    const updated = await api.credits.addPayment(creditId, payment);
+    setCredits((prev) => prev.map((c) => (c.id === creditId ? updated : c)));
+  }, []);
+  const removeCreditPayment = useCallback(async (creditId: string, paymentId: string) => {
+    const updated = await api.credits.removePayment(creditId, paymentId);
+    setCredits((prev) => prev.map((c) => (c.id === creditId ? updated : c)));
+  }, []);
 
   // Savings
   const addSavings = useCallback(async (account: Omit<SavingsAccount, "id">) => {
@@ -77,6 +85,10 @@ export function useFinanceData() {
   const addTransaction = useCallback(async (tx: Omit<Transaction, "id">) => {
     const created = await api.transactions.create(tx);
     setTransactions((prev) => [created, ...prev]);
+  }, []);
+  const addTransactionsBulk = useCallback(async (txs: Omit<Transaction, "id">[]) => {
+    const created = await Promise.all(txs.map((t) => api.transactions.create(t)));
+    setTransactions((prev) => [...created, ...prev]);
   }, []);
   const removeTransaction = useCallback(async (id: string) => {
     await api.transactions.remove(id);
@@ -145,9 +157,9 @@ export function useFinanceData() {
   return {
     loading,
     subscriptions, addSubscription, removeSubscription, toggleSubscription,
-    credits, addCredit, removeCredit,
+    credits, addCredit, removeCredit, addCreditPayment, removeCreditPayment,
     savings, addSavings, removeSavings, updateSavingsBalance,
-    transactions, addTransaction, removeTransaction,
+    transactions, addTransaction, addTransactionsBulk, removeTransaction,
     bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, removeTopup, updateBillBalance,
     salaries, addSalary, removeSalary,
     extras, addExtra, removeExtra,
