@@ -4,8 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Upload, FileText, AlertCircle } from "lucide-react";
-import { EXPENSE_CATEGORIES } from "@/types/finance";
+import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { EXPENSE_CATEGORIES, type Transaction } from "@/types/finance";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
@@ -17,10 +18,16 @@ interface ParsedRow {
   amount: number;
   category: string;
   selected: boolean;
+  duplicate: boolean;
 }
 
 interface Props {
   onImport: (txs: { description: string; amount: number; category: string; date: string; type: "expense" }[]) => Promise<void>;
+  existingTransactions: Transaction[];
+}
+
+function dupKey(date: string, description: string, amount: number) {
+  return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
 // Parse PT number "-1.234,56" or "-1234,56"
@@ -67,7 +74,7 @@ function findCol(headers: string[], keywords: string[]): number {
   });
 }
 
-export default function CSVImportDialog({ onImport }: Props) {
+export default function CSVImportDialog({ onImport, existingTransactions }: Props) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -132,13 +139,27 @@ export default function CSVImportDialog({ onImport }: Props) {
         return;
       }
 
+      // Existing dup index (against current expenses)
+      const existingKeys = new Set(
+        existingTransactions
+          .filter((t) => t.type === "expense")
+          .map((t) => dupKey(t.date, t.description, t.amount))
+      );
+
       // Get category suggestions
       const matches = await api.categoryRules.match(parsed.map((p) => p.description));
-      const withCats: ParsedRow[] = parsed.map((p, i) => ({
-        ...p,
-        category: matches[i]?.category || "Outros",
-        selected: true,
-      }));
+      const seenInFile = new Set<string>();
+      const withCats: ParsedRow[] = parsed.map((p, i) => {
+        const key = dupKey(p.date, p.description, p.amount);
+        const isDup = existingKeys.has(key) || seenInFile.has(key);
+        seenInFile.add(key);
+        return {
+          ...p,
+          category: matches[i]?.category || "Outros",
+          selected: !isDup,
+          duplicate: isDup,
+        };
+      });
       setRows(withCats);
     } catch (err: any) {
       setError(err.message || "Erro ao processar o ficheiro.");
@@ -146,7 +167,8 @@ export default function CSVImportDialog({ onImport }: Props) {
   };
 
   const handleImport = async () => {
-    const selected = rows.filter((r) => r.selected);
+    // Hard guard: never import duplicates even if user manually re-checked
+    const selected = rows.filter((r) => r.selected && !r.duplicate);
     if (selected.length === 0) return;
     setImporting(true);
     try {
