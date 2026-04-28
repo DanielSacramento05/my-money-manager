@@ -19,6 +19,7 @@ def create_app():
     app.register_blueprint(transactions.bp)
     app.register_blueprint(bills.bp)
     app.register_blueprint(income.bp)
+    app.register_blueprint(category_rules.bp)
 
     with app.app_context():
         db.create_all()
