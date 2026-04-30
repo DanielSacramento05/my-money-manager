@@ -35,7 +35,11 @@ interface Props {
   onRemoveExtra: (id: string) => void;
 }
 
-export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
+export default function IncomePanel({ salaries: allSalaries, extras: allExtras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
+  const { inRange } = usePeriodFilter();
+  const salaries = allSalaries.filter((s) => inRange(s.date));
+  const extras = allExtras.filter((e) => inRange(e.date));
+
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
   const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });
