@@ -8,6 +8,8 @@ import SavingsPanel from "@/components/SavingsPanel";
 import TransactionsPanel from "@/components/TransactionsPanel";
 import BillsPanel from "@/components/BillsPanel";
 import IncomePanel from "@/components/IncomePanel";
+import PeriodFilter from "@/components/PeriodFilter";
+import { PeriodFilterProvider } from "@/contexts/PeriodFilterContext";
 import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet } from "lucide-react";
 
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
