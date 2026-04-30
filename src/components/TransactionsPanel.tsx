@@ -53,7 +53,11 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
     setOpen(false);
   };
 
-  const expenses = useMemo(() => transactions.filter((tx) => tx.type === "expense"), [transactions]);
+  const { inRange } = usePeriodFilter();
+  const expenses = useMemo(
+    () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
+    [transactions, inRange]
+  );
 
   // Group by month
   const groupedByMonth = useMemo(() => {
