@@ -10,6 +10,7 @@ import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import CSVImportDialog from "./CSVImportDialog";
 import { api } from "@/lib/api";
 import { useExpensesChartData, ExpensesSummaryCards, ExpensesCategoryPie, ExpensesEvolutionChart } from "./ExpensesCharts";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
@@ -52,7 +53,11 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
     setOpen(false);
   };
 
-  const expenses = useMemo(() => transactions.filter((tx) => tx.type === "expense"), [transactions]);
+  const { inRange } = usePeriodFilter();
+  const expenses = useMemo(
+    () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
+    [transactions, inRange]
+  );
 
   // Group by month
   const groupedByMonth = useMemo(() => {

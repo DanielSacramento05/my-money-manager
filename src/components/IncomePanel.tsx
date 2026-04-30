@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Briefcase, Gift, User } from "lucide-react";
 import IncomeCharts from "@/components/IncomeCharts";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
@@ -34,7 +35,11 @@ interface Props {
   onRemoveExtra: (id: string) => void;
 }
 
-export default function IncomePanel({ salaries, extras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
+export default function IncomePanel({ salaries: allSalaries, extras: allExtras, onAddSalary, onRemoveSalary, onAddExtra, onRemoveExtra }: Props) {
+  const { inRange } = usePeriodFilter();
+  const salaries = allSalaries.filter((s) => inRange(s.date));
+  const extras = allExtras.filter((e) => inRange(e.date));
+
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
   const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });

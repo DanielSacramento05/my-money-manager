@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell } from "recharts";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
@@ -30,15 +31,16 @@ interface ChartData {
 }
 
 export function useExpensesChartData(expenses: Transaction[]): ChartData | null {
+  const { monthsBack } = usePeriodFilter();
   const data = useMemo<ChartData | null>(() => {
     if (expenses.length === 0) return null;
 
     const now = new Date();
     const currentMonthKey = getMonthKey(now);
 
-    // Last 6 months
+    // Months according to active period filter
     const months: string[] = [];
-    for (let i = 5; i >= 0; i--) {
+    for (let i = monthsBack - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i);
       months.push(getMonthKey(d));
     }
@@ -64,21 +66,11 @@ export function useExpensesChartData(expenses: Transaction[]): ChartData | null 
     const totalsArr = monthlyEvolution.map((d) => d.total).filter((v) => v > 0);
     const avgMonthly = totalsArr.length > 0 ? totalsArr.reduce((s, v) => s + v, 0) / totalsArr.length : currentTotal;
 
-    // Category breakdown for current month
+    // Category breakdown across the entire filtered period
     const catTotals = new Map<string, number>();
-    expenses
-      .filter((e) => e.date.slice(0, 7) === currentMonthKey)
-      .forEach((e) => {
-        catTotals.set(e.category, (catTotals.get(e.category) || 0) + e.amount);
-      });
-
-    // If current month empty, use all-time
-    const useAllTime = catTotals.size === 0;
-    if (useAllTime) {
-      expenses.forEach((e) => {
-        catTotals.set(e.category, (catTotals.get(e.category) || 0) + e.amount);
-      });
-    }
+    expenses.forEach((e) => {
+      catTotals.set(e.category, (catTotals.get(e.category) || 0) + e.amount);
+    });
 
     const sortedCats = [...catTotals.entries()].sort((a, b) => b[1] - a[1]);
     const categoryColors: Record<string, string> = {};
@@ -89,7 +81,7 @@ export function useExpensesChartData(expenses: Transaction[]): ChartData | null 
     }));
 
     return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors };
-  }, [expenses]);
+  }, [expenses, monthsBack]);
 
   return data;
 }
