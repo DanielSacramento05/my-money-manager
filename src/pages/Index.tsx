@@ -51,13 +51,12 @@ export default function Index() {
       <main className="flex-1 p-6 md:p-8">
         {activeTab === "dashboard" && (
         <Dashboard
-            totalIncome={data.totalIncome}
-            totalExpenses={data.totalExpenses}
+            transactions={data.transactions}
+            salaries={data.salaries}
+            extras={data.extras}
             monthlySubscriptionsCost={data.monthlySubscriptionsCost}
             totalCreditsMonthly={data.totalCreditsMonthly}
             totalSavings={data.totalSavings}
-            totalSalaries={data.salaries.reduce((sum, s) => sum + s.amount, 0)}
-            totalExtras={data.extras.reduce((sum, e) => sum + e.amount, 0)}
           />
         )}
         {activeTab === "bills" && (
