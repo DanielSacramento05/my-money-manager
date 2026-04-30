@@ -39,7 +39,8 @@ function StatCard({ icon: Icon, label, value, variant }: {
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
 export default function Dashboard({ totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings, totalSalaries, totalExtras }: DashboardProps) {
-  const balance = totalIncome - totalExpenses;
+  const totalRendimentos = totalSalaries + totalExtras;
+  const balance = totalRendimentos - totalExpenses;
 
   return (
     <div className="space-y-6">
