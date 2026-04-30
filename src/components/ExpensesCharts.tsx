@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell } from "recharts";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}%`;
