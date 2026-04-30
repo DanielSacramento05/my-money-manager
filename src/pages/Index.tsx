@@ -26,92 +26,101 @@ export default function Index() {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const data = useFinanceData();
 
-  return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0">
-        <div className="p-5">
-          <h2 className="text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
-        </div>
-        <nav className="flex md:flex-col overflow-x-auto md:overflow-x-visible px-2 pb-2 md:px-3 md:pb-6 gap-1">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                activeTab === id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </button>
-          ))}
-        </nav>
-      </aside>
+  const showPeriodFilter = activeTab === "dashboard" || activeTab === "transactions" || activeTab === "income";
 
-      <main className="flex-1 p-6 md:p-8">
-        {activeTab === "dashboard" && (
-        <Dashboard
-            transactions={data.transactions}
-            salaries={data.salaries}
-            extras={data.extras}
-            monthlySubscriptionsCost={data.monthlySubscriptionsCost}
-            totalCreditsMonthly={data.totalCreditsMonthly}
-            totalSavings={data.totalSavings}
-          />
-        )}
-        {activeTab === "bills" && (
-          <BillsPanel
-            bills={data.bills}
-            onAdd={data.addBill}
-            onRemove={data.removeBill}
-            onAddPayment={data.addBillPayment}
-            onRemovePayment={data.removeBillPayment}
-            onTopup={data.topupBill}
-            onRemoveTopup={data.removeTopup}
-            onUpdateBalance={data.updateBillBalance}
-          />
-        )}
-        {activeTab === "subscriptions" && (
-          <SubscriptionsPanel
-            subscriptions={data.subscriptions}
-            onAdd={data.addSubscription}
-            onRemove={data.removeSubscription}
-            onToggle={data.toggleSubscription}
-          />
-        )}
-        {activeTab === "credits" && (
-          <CreditsPanel
-            credits={data.credits}
-            onAdd={data.addCredit}
-            onRemove={data.removeCredit}
-            onAddPayment={data.addCreditPayment}
-            onRemovePayment={data.removeCreditPayment}
-          />
-        )}
-        {activeTab === "savings" && (
-          <SavingsPanel
-            savings={data.savings}
-            onAdd={data.addSavings}
-            onRemove={data.removeSavings}
-            onUpdateBalance={data.updateSavingsBalance}
-          />
-        )}
-        {activeTab === "transactions" && (
-          <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onAddBulk={data.addTransactionsBulk} onRemove={data.removeTransaction} />
-        )}
-        {activeTab === "income" && (
-          <IncomePanel
-            salaries={data.salaries}
-            extras={data.extras}
-            onAddSalary={data.addSalary}
-            onRemoveSalary={data.removeSalary}
-            onAddExtra={data.addExtra}
-            onRemoveExtra={data.removeExtra}
-          />
-        )}
-      </main>
-    </div>
+  return (
+    <PeriodFilterProvider>
+      <div className="min-h-screen flex flex-col md:flex-row">
+        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0">
+          <div className="p-5">
+            <h2 className="text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
+          </div>
+          <nav className="flex md:flex-col overflow-x-auto md:overflow-x-visible px-2 pb-2 md:px-3 md:pb-6 gap-1">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  activeTab === id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        <main className="flex-1 p-6 md:p-8">
+          {showPeriodFilter && (
+            <div className="flex justify-end mb-4">
+              <PeriodFilter />
+            </div>
+          )}
+          {activeTab === "dashboard" && (
+            <Dashboard
+              transactions={data.transactions}
+              salaries={data.salaries}
+              extras={data.extras}
+              monthlySubscriptionsCost={data.monthlySubscriptionsCost}
+              totalCreditsMonthly={data.totalCreditsMonthly}
+              totalSavings={data.totalSavings}
+            />
+          )}
+          {activeTab === "bills" && (
+            <BillsPanel
+              bills={data.bills}
+              onAdd={data.addBill}
+              onRemove={data.removeBill}
+              onAddPayment={data.addBillPayment}
+              onRemovePayment={data.removeBillPayment}
+              onTopup={data.topupBill}
+              onRemoveTopup={data.removeTopup}
+              onUpdateBalance={data.updateBillBalance}
+            />
+          )}
+          {activeTab === "subscriptions" && (
+            <SubscriptionsPanel
+              subscriptions={data.subscriptions}
+              onAdd={data.addSubscription}
+              onRemove={data.removeSubscription}
+              onToggle={data.toggleSubscription}
+            />
+          )}
+          {activeTab === "credits" && (
+            <CreditsPanel
+              credits={data.credits}
+              onAdd={data.addCredit}
+              onRemove={data.removeCredit}
+              onAddPayment={data.addCreditPayment}
+              onRemovePayment={data.removeCreditPayment}
+            />
+          )}
+          {activeTab === "savings" && (
+            <SavingsPanel
+              savings={data.savings}
+              onAdd={data.addSavings}
+              onRemove={data.removeSavings}
+              onUpdateBalance={data.updateSavingsBalance}
+            />
+          )}
+          {activeTab === "transactions" && (
+            <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onAddBulk={data.addTransactionsBulk} onRemove={data.removeTransaction} />
+          )}
+          {activeTab === "income" && (
+            <IncomePanel
+              salaries={data.salaries}
+              extras={data.extras}
+              onAddSalary={data.addSalary}
+              onRemoveSalary={data.removeSalary}
+              onAddExtra={data.addExtra}
+              onRemoveExtra={data.removeExtra}
+            />
+          )}
+        </main>
+      </div>
+    </PeriodFilterProvider>
   );
 }
