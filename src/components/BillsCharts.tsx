@@ -359,7 +359,7 @@ export function BillsHeatmap({ data }: { data: ChartData }) {
     <Card>
       <CardContent className="p-5">
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
-          Mapa de Calor
+          Histórico Mensal por Categoria
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
