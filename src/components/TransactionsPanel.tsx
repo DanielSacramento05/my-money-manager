@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import CSVImportDialog from "./CSVImportDialog";
 import { api } from "@/lib/api";
 import { useExpensesChartData, ExpensesSummaryCards, ExpensesCategoryPie, ExpensesEvolutionChart } from "./ExpensesCharts";
@@ -157,9 +158,12 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 <span className="text-sm font-semibold text-destructive">-{fmt(tx.amount)}</span>
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(tx.id)}>
-                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                                </Button>
+                                <ConfirmDeleteButton
+                                  onConfirm={() => onRemove(tx.id)}
+                                  className="h-7 w-7"
+                                  iconClassName="h-3.5 w-3.5 text-destructive"
+                                  description={`Eliminar a despesa "${tx.description}"?`}
+                                />
                               </div>
                             </div>
                           ))}

@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
@@ -78,9 +79,10 @@ export default function SubscriptionsPanel({ subscriptions, onAdd, onRemove, onT
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-display font-bold text-lg">{fmt(sub.amount)}</span>
-                  <Button variant="ghost" size="icon" onClick={() => onRemove(sub.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                  <ConfirmDeleteButton
+                    onConfirm={() => onRemove(sub.id)}
+                    description={`Eliminar a subscrição "${sub.name}"? Esta ação não pode ser desfeita.`}
+                  />
                 </div>
               </CardContent>
             </Card>

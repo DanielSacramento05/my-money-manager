@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Droplets, Zap, Wifi, Flame, Phone, ShieldCheck, ChevronDown, ChevronUp, Wallet } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import { Badge } from "@/components/ui/badge";
 import { useBillsChartData, BillsSummaryCards, BillsCategoryBars, BillsEvolutionChart, BillsHeatmap } from "./BillsCharts";
 
@@ -320,9 +321,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setExpandedBill(isExpanded ? null : bill.id)}>
                                   {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemove(bill.id)}>
-                                  <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                                </Button>
+                                <ConfirmDeleteButton
+                                  onConfirm={() => onRemove(bill.id)}
+                                  className="h-7 w-7"
+                                  iconClassName="h-3.5 w-3.5 text-destructive"
+                                  description={`Eliminar a conta "${bill.name}" e todo o histórico? Esta ação não pode ser desfeita.`}
+                                />
                               </div>
                             </div>
 
@@ -352,9 +356,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                           {entry.isPast ? "Pago" : "Futuro"}
                                         </Badge>
                                         {entry.isFirst && (
-                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                            <Trash2 className="h-3 w-3 text-destructive" />
-                                          </Button>
+                                          <ConfirmDeleteButton
+                                            onConfirm={() => onRemovePayment(bill.id, entry.paymentId)}
+                                            className="h-5 w-5"
+                                            iconClassName="h-3 w-3 text-destructive"
+                                            description="Eliminar este pagamento anual e todos os meses associados?"
+                                          />
                                         )}
                                       </div>
                                     </div>
@@ -377,9 +384,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                         <span className="font-medium">{fmt(entry.amount)}</span>
                                         <Badge variant="default" className="text-[10px] px-1 py-0">Pago</Badge>
                                         {entry.isPaymentMonth && (
-                                          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, entry.paymentId)}>
-                                            <Trash2 className="h-3 w-3 text-destructive" />
-                                          </Button>
+                                          <ConfirmDeleteButton
+                                            onConfirm={() => onRemovePayment(bill.id, entry.paymentId)}
+                                            className="h-5 w-5"
+                                            iconClassName="h-3 w-3 text-destructive"
+                                            description="Eliminar este pagamento bimensal?"
+                                          />
                                         )}
                                       </div>
                                     </div>
@@ -393,9 +403,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                         <Badge variant={p.paid ? "default" : "destructive"} className="text-[10px] px-1 py-0">
                                           {p.paid ? "Pago" : "Pendente"}
                                         </Badge>
-                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemovePayment(bill.id, p.id)}>
-                                          <Trash2 className="h-3 w-3 text-destructive" />
-                                        </Button>
+                                        <ConfirmDeleteButton
+                                          onConfirm={() => onRemovePayment(bill.id, p.id)}
+                                          className="h-5 w-5"
+                                          iconClassName="h-3 w-3 text-destructive"
+                                          description="Eliminar este pagamento?"
+                                        />
                                       </div>
                                     </div>
                                   ))
@@ -416,9 +429,12 @@ export default function BillsPanel({ bills, onAdd, onRemove, onAddPayment, onRem
                                       <span>{new Date(t.date).toLocaleDateString("pt-PT", { day: "numeric", month: "short" })}</span>
                                       <div className="flex items-center gap-2">
                                         <span className="font-medium text-green-600">+{fmt(t.amount)}</span>
-                                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => onRemoveTopup(bill.id, t.id)}>
-                                          <Trash2 className="h-3 w-3 text-destructive" />
-                                        </Button>
+                                        <ConfirmDeleteButton
+                                          onConfirm={() => onRemoveTopup(bill.id, t.id)}
+                                          className="h-5 w-5"
+                                          iconClassName="h-3 w-3 text-destructive"
+                                          description="Eliminar este carregamento?"
+                                        />
                                       </div>
                                     </div>
                                   ))

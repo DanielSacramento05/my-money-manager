@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Briefcase, Gift, User } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import IncomeCharts from "@/components/IncomeCharts";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
@@ -176,9 +177,12 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="font-display font-bold text-primary">{fmt(s.amount)}</span>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveSalary(s.id)}>
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
+                            <ConfirmDeleteButton
+                              onConfirm={() => onRemoveSalary(s.id)}
+                              className="h-7 w-7"
+                              iconClassName="h-3.5 w-3.5 text-destructive"
+                              description={`Eliminar este salário de "${s.source}"?`}
+                            />
                           </div>
                         </CardContent>
                       </Card>
@@ -209,9 +213,12 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="font-display font-bold text-success">+{fmt(ex.amount)}</span>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemoveExtra(ex.id)}>
-                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
+                            <ConfirmDeleteButton
+                              onConfirm={() => onRemoveExtra(ex.id)}
+                              className="h-7 w-7"
+                              iconClassName="h-3.5 w-3.5 text-destructive"
+                              description={`Eliminar a entrada extra "${ex.description}"?`}
+                            />
                           </div>
                         </CardContent>
                       </Card>
