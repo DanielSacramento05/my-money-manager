@@ -227,49 +227,50 @@ export default function Dashboard({
         />
       </div>
 
-      {/* Linha 1: Rendimentos vs Despesas + Custo fixo */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <Card className="lg:col-span-2 border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+      {/* Linha 1: Rendimentos vs Despesas (full-width) */}
+      <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Rendimentos vs Despesas
+            </h3>
+            <span className="text-[10px] text-muted-foreground">
+              Últimos {monthsBack} {monthsBack === 1 ? "mês" : "meses"}
+            </span>
+          </div>
+          <ChartContainer
+            config={{
+              rendimentos: { label: "Rendimentos", color: "hsl(var(--success))" },
+              despesas: { label: "Despesas", color: "hsl(var(--destructive))" },
+              balanco: { label: "Balanço", color: "hsl(var(--foreground))" },
+            }}
+            className="w-full h-[200px]"
+          >
+            <ComposedChart data={monthlyEvolution} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="month" tick={{ fontSize: 10 }} className="fill-muted-foreground" />
+              <YAxis tick={{ fontSize: 10 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
+              <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
+                <span className="flex items-center justify-between gap-4">
+                  <span>{n as string}</span>
+                  <span className="font-mono font-medium">{fmt(v as number)}</span>
+                </span>
+              )} />} />
+              <Legend iconSize={8} wrapperStyle={{ fontSize: "10px" }} />
+              <Bar dataKey="rendimentos" name="Rendimentos" fill="hsl(var(--success))" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="despesas" name="Despesas" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
+              <Line type="monotone" dataKey="balanco" name="Balanço" stroke="hsl(var(--foreground))" strokeWidth={2}
+                dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }} />
+            </ComposedChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+
+      {/* Linha 2: Custo fixo (3/4) + Top 5 despesas (1/4) */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+        <Card className="lg:col-span-3 border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Rendimentos vs Despesas
-              </h3>
-              <span className="text-[10px] text-muted-foreground">
-                Últimos {monthsBack} {monthsBack === 1 ? "mês" : "meses"}
-              </span>
-            </div>
-            <ChartContainer
-              config={{
-                rendimentos: { label: "Rendimentos", color: "hsl(var(--success))" },
-                despesas: { label: "Despesas", color: "hsl(var(--destructive))" },
-                balanco: { label: "Balanço", color: "hsl(var(--foreground))" },
-              }}
-              className="w-full h-[200px]"
-            >
-              <ComposedChart data={monthlyEvolution} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} className="fill-muted-foreground" />
-                <YAxis tick={{ fontSize: 10 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
-                <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
-                  <span className="flex items-center justify-between gap-4">
-                    <span>{n as string}</span>
-                    <span className="font-mono font-medium">{fmt(v as number)}</span>
-                  </span>
-                )} />} />
-                <Legend iconSize={8} wrapperStyle={{ fontSize: "10px" }} />
-                <Bar dataKey="rendimentos" name="Rendimentos" fill="hsl(var(--success))" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="despesas" name="Despesas" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
-                <Line type="monotone" dataKey="balanco" name="Balanço" stroke="hsl(var(--foreground))" strokeWidth={2}
-                  dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }} />
-              </ComposedChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
-          <CardContent className="p-3">
-            <div className="flex items-center justify-between mb-1">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 Custo fixo mensal
               </h3>
@@ -278,8 +279,8 @@ export default function Dashboard({
             {fixedBreakdown.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-8">Sem custos fixos</p>
             ) : (
-              <div className="grid grid-cols-[110px_1fr] gap-2 items-center">
-                <ChartContainer config={{}} className="aspect-square w-[110px]">
+              <div className="grid grid-cols-[150px_1fr] gap-4 items-center">
+                <ChartContainer config={{}} className="aspect-square w-[150px]">
                   <PieChart>
                     <Pie data={fixedBreakdown} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="92%" paddingAngle={2}>
                       {fixedBreakdown.map((c) => (<Cell key={c.key} fill={c.color} stroke="hsl(var(--background))" strokeWidth={2} />))}
@@ -292,22 +293,24 @@ export default function Dashboard({
                     )} />} />
                   </PieChart>
                 </ChartContainer>
-                <div className="space-y-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                   {fixedBreakdown.map((item) => {
                     const Icon = item.key === "bills" ? Receipt
                       : item.key === "subscriptions" ? RotateCcw
                       : item.key === "credits" ? CreditCard
                       : ShoppingBag;
                     return (
-                      <div key={item.key} className="flex items-center gap-1.5 text-xs">
-                        <div className="p-1 rounded" style={{ backgroundColor: `${item.color}20`, color: item.color }}>
-                          <Icon className="h-3 w-3" />
+                      <div key={item.key} className="flex items-center gap-2 text-xs p-1.5 rounded-md hover:bg-muted/40 transition-colors">
+                        <div className="p-1.5 rounded" style={{ backgroundColor: `${item.color}20`, color: item.color }}>
+                          <Icon className="h-3.5 w-3.5" />
                         </div>
-                        <span className="flex-1 truncate">{item.label}</span>
-                        <span className="font-display font-semibold">{fmtCompact(item.value)}</span>
-                        <span className="text-[10px] text-muted-foreground w-8 text-right">
-                          {fixedTotal > 0 ? `${((item.value / fixedTotal) * 100).toFixed(0)}%` : "0%"}
-                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{item.label}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {fixedTotal > 0 ? `${((item.value / fixedTotal) * 100).toFixed(0)}%` : "0%"}
+                          </p>
+                        </div>
+                        <span className="font-display font-semibold">{fmt(item.value)}</span>
                       </div>
                     );
                   })}
@@ -316,15 +319,6 @@ export default function Dashboard({
             )}
           </CardContent>
         </Card>
-      </div>
-
-      {/* Linha 2: Histórico mensal contas + Top 5 despesas */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {billsChartData && (
-          <div className="lg:col-span-2 [&_.bg-card]:bg-card/60 [&_.bg-card]:backdrop-blur-xl [&_.bg-card]:border-border/40 [&_.bg-card]:shadow-md">
-            <BillsHeatmap data={billsChartData} />
-          </div>
-        )}
 
         <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
           <CardContent className="p-3">
@@ -374,6 +368,13 @@ export default function Dashboard({
           </CardContent>
         </Card>
       </div>
+
+      {/* Linha 3: Histórico mensal contas (full-width) */}
+      {billsChartData && (
+        <div className="[&_.bg-card]:bg-card/60 [&_.bg-card]:backdrop-blur-xl [&_.bg-card]:border-border/40 [&_.bg-card]:shadow-md">
+          <BillsHeatmap data={billsChartData} />
+        </div>
+      )}
     </div>
   );
 }
