@@ -64,6 +64,7 @@ export default function Index() {
               transactions={data.transactions}
               salaries={data.salaries}
               extras={data.extras}
+              bills={data.bills}
               monthlySubscriptionsCost={data.monthlySubscriptionsCost}
               totalCreditsMonthly={data.totalCreditsMonthly}
               totalSavings={data.totalSavings}
