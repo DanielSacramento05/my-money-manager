@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Briefcase, Gift, User } from "lucide-react";
+import { Plus, Briefcase, Gift, User } from "lucide-react";
 import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import IncomeCharts from "@/components/IncomeCharts";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
