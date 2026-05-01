@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Trash2, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
+import { Plus, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
@@ -85,9 +86,10 @@ export default function SavingsPanel({ savings, onAdd, onRemove, onUpdateBalance
                       <Button variant="ghost" size="icon" onClick={() => { setDepositId(s.id); setDepositAmount(""); }}>
                         <ArrowUpCircle className="h-4 w-4 text-success" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => onRemove(s.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <ConfirmDeleteButton
+                        onConfirm={() => onRemove(s.id)}
+                        description={`Eliminar a poupança "${s.name}"? Esta ação não pode ser desfeita.`}
+                      />
                     </div>
                   </div>
                   <p className="text-2xl font-display font-bold">{fmt(s.balance)}</p>

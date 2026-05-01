@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Plus, Trash2, ChevronDown, Receipt } from "lucide-react";
+import { Plus, ChevronDown, Receipt } from "lucide-react";
+import ConfirmDeleteButton from "./ConfirmDeleteButton";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
@@ -106,9 +107,10 @@ export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, o
                       <Button size="sm" onClick={() => openPay(c.id, c.monthlyPayment)}>
                         <Receipt className="h-4 w-4 mr-1" />Pagar prestação
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => onRemove(c.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <ConfirmDeleteButton
+                        onConfirm={() => onRemove(c.id)}
+                        description={`Eliminar o crédito "${c.name}" e todo o histórico? Esta ação não pode ser desfeita.`}
+                      />
                     </div>
                   </div>
                   <div>
@@ -139,9 +141,12 @@ export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, o
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="font-semibold">{fmt(p.amount)}</span>
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onRemovePayment(c.id, p.id)}>
-                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                              </Button>
+                              <ConfirmDeleteButton
+                                onConfirm={() => onRemovePayment(c.id, p.id)}
+                                className="h-7 w-7"
+                                iconClassName="h-3.5 w-3.5 text-destructive"
+                                description="Eliminar este pagamento?"
+                              />
                             </div>
                           </div>
                         ))
