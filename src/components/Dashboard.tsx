@@ -63,26 +63,30 @@ function HeroCard({ icon: Icon, label, value, hint, tone, trend }: HeroCardProps
   }[tone];
 
   return (
-    <Card className="relative overflow-hidden border-border/40 bg-card/60 backdrop-blur-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5 animate-fade-in">
+    <Card className="relative overflow-hidden border-border/40 bg-card/60 backdrop-blur-xl shadow-md hover:shadow-lg transition-all duration-300 animate-fade-in">
       <div className={`absolute inset-0 bg-gradient-to-br ${toneClasses} opacity-90 pointer-events-none`} />
-      <div className="absolute -top-8 -right-8 h-32 w-32 rounded-full bg-current opacity-[0.06] blur-2xl" />
-      <CardContent className="relative p-5">
-        <div className="flex items-start justify-between mb-4">
-          <div className="p-2.5 rounded-xl bg-background/40 backdrop-blur-sm border border-border/30">
-            <Icon className="h-5 w-5" />
+      <div className="absolute -top-6 -right-6 h-24 w-24 rounded-full bg-current opacity-[0.06] blur-2xl" />
+      <CardContent className="relative p-3">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-background/40 backdrop-blur-sm border border-border/30 shrink-0">
+            <Icon className="h-4 w-4" />
           </div>
-          {trend !== undefined && (
-            <div className={`flex items-center gap-0.5 text-xs font-medium px-2 py-0.5 rounded-full bg-background/40 backdrop-blur-sm ${
-              trend > 0 ? "text-success" : trend < 0 ? "text-destructive" : "text-muted-foreground"
-            }`}>
-              {trend > 0 ? <TrendingUp className="h-3 w-3" /> : trend < 0 ? <TrendingDown className="h-3 w-3" /> : null}
-              {Math.abs(trend).toFixed(1)}%
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium truncate">{label}</p>
+              {trend !== undefined && (
+                <div className={`flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-background/40 backdrop-blur-sm ${
+                  trend > 0 ? "text-success" : trend < 0 ? "text-destructive" : "text-muted-foreground"
+                }`}>
+                  {trend > 0 ? <TrendingUp className="h-2.5 w-2.5" /> : trend < 0 ? <TrendingDown className="h-2.5 w-2.5" /> : null}
+                  {Math.abs(trend).toFixed(1)}%
+                </div>
+              )}
             </div>
-          )}
+            <p className="text-xl font-display font-bold text-foreground leading-tight mt-0.5">{value}</p>
+            {hint && <p className="text-[10px] text-muted-foreground mt-0.5 truncate" title={hint}>{hint}</p>}
+          </div>
         </div>
-        <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">{label}</p>
-        <p className="text-3xl font-display font-bold mt-1 text-foreground">{value}</p>
-        {hint && <p className="text-xs text-muted-foreground mt-2">{hint}</p>}
       </CardContent>
     </Card>
   );
