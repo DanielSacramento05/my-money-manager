@@ -45,10 +45,17 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
   const salaries = allSalaries.filter((s) => inRange(s.date));
   const extras = allExtras.filter((e) => inRange(e.date));
 
+  const { byType } = useCategories();
+  const incomeCats = useMemo(() => {
+    const dyn = byType("income");
+    return dyn.length > 0 ? dyn : legacyExtraCategories.map((c) => c.label);
+  }, [byType]);
+  const defaultExtraCat = incomeCats[0] ?? "Outro";
+
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
   const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });
-  const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
+  const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: defaultExtraCat, date: new Date().toISOString().split("T")[0] });
 
   const handleSalarySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +74,7 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
     e.preventDefault();
     if (!extraForm.description || !extraForm.amount) return;
     onAddExtra({ ...extraForm, amount: parseFloat(extraForm.amount) });
-    setExtraForm({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
+    setExtraForm({ description: "", amount: "", category: defaultExtraCat, date: new Date().toISOString().split("T")[0] });
     setExtraOpen(false);
   };
 
