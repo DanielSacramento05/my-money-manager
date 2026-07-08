@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Salary, ExtraIncome } from "@/types/finance";
 import { PEOPLE } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,17 +10,21 @@ import { Plus, Briefcase, Gift, User } from "lucide-react";
 import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import IncomeCharts from "@/components/IncomeCharts";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
+import { useCategories } from "@/hooks/useCategories";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
 
-const extraCategories = [
+// Legacy hardcoded categories — kept ONLY to resolve display labels for entries
+// stored before the dynamic categories table was introduced (values like "irs").
+const legacyExtraCategories = [
   { value: "irs", label: "Devolução IRS" },
   { value: "presente", label: "Presente" },
   { value: "subsidio", label: "Subsídio" },
   { value: "bonus", label: "Bónus" },
   { value: "outro", label: "Outro" },
 ];
+const legacyLabel = (val: string) => legacyExtraCategories.find((c) => c.value === val)?.label;
 
 const PERSON_COLORS: Record<string, string> = {
   Daniel: "hsl(200, 70%, 50%)",
