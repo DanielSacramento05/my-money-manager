@@ -8,9 +8,10 @@ import SavingsPanel from "@/components/SavingsPanel";
 import TransactionsPanel from "@/components/TransactionsPanel";
 import BillsPanel from "@/components/BillsPanel";
 import IncomePanel from "@/components/IncomePanel";
+import CategoriesPanel from "@/components/CategoriesPanel";
 import PeriodFilter from "@/components/PeriodFilter";
 import { PeriodFilterProvider } from "@/contexts/PeriodFilterContext";
-import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet } from "lucide-react";
+import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet, Tag } from "lucide-react";
 
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -20,6 +21,7 @@ const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
   { id: "credits", label: "Créditos", icon: CreditCard },
   { id: "savings", label: "Poupanças", icon: PiggyBank },
+  { id: "categories", label: "Categorias", icon: Tag },
 ];
 
 export default function Index() {
@@ -120,6 +122,7 @@ export default function Index() {
               onRemoveExtra={data.removeExtra}
             />
           )}
+          {activeTab === "categories" && <CategoriesPanel />}
         </main>
       </div>
     </PeriodFilterProvider>

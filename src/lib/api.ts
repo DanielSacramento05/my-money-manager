@@ -26,6 +26,13 @@ export const api = {
     removePayment: (creditId: string, paymentId: string) =>
       request<any>(`/credits/${creditId}/payments/${paymentId}`, { method: "DELETE" }),
   },
+  categories: {
+    list: (type?: "expense" | "income") =>
+      request<{ id: string; name: string; type: string }[]>(`/categories${type ? `?type=${type}` : ""}`),
+    create: (data: { name: string; type: "expense" | "income" }) =>
+      request<any>("/categories", { method: "POST", body: JSON.stringify(data) }),
+    remove: (id: string) => request<void>(`/categories/${id}`, { method: "DELETE" }),
+  },
   categoryRules: {
     list: () => request<any[]>("/category-rules"),
     upsert: (data: { pattern: string; category: string; isManual?: boolean }) =>

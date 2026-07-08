@@ -90,6 +90,17 @@ class CategoryRule(db.Model):
         }
 
 
+class Category(db.Model):
+    __tablename__ = "categories"
+    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
+    name = db.Column(db.String(100), nullable=False)
+    type = db.Column(db.String(20), nullable=False)  # expense | income
+    __table_args__ = (db.UniqueConstraint("name", "type", name="uniq_name_type"),)
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "type": self.type}
+
+
 class SavingsAccount(db.Model):
     __tablename__ = "savings"
     id = db.Column(db.String(36), primary_key=True, default=gen_uuid)

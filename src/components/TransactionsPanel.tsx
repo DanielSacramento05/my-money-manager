@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import type { Transaction } from "@/types/finance";
 import { EXPENSE_CATEGORIES } from "@/types/finance";
+import { useCategories } from "@/hooks/useCategories";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,11 @@ interface Props {
 }
 
 export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove }: Props) {
+  const { byType } = useCategories();
+  const expenseCats = useMemo(() => {
+    const dyn = byType("expense");
+    return dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+  }, [byType]);
   const [open, setOpen] = useState(false);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(getCurrentMonth());
   const [form, setForm] = useState({ description: "", amount: "", category: EXPENSE_CATEGORIES[0] as string, date: new Date().toISOString().split("T")[0] });
@@ -102,7 +108,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
                 <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
                   <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
                   <SelectContent>
-                    {EXPENSE_CATEGORIES.map((cat) => (
+                    {expenseCats.map((cat) => (
                       <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                     ))}
                   </SelectContent>

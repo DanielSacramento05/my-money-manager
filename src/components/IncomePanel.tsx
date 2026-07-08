@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Salary, ExtraIncome } from "@/types/finance";
 import { PEOPLE } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,17 +10,21 @@ import { Plus, Briefcase, Gift, User } from "lucide-react";
 import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import IncomeCharts from "@/components/IncomeCharts";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
+import { useCategories } from "@/hooks/useCategories";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-PT");
 
-const extraCategories = [
+// Legacy hardcoded categories — kept ONLY to resolve display labels for entries
+// stored before the dynamic categories table was introduced (values like "irs").
+const legacyExtraCategories = [
   { value: "irs", label: "Devolução IRS" },
   { value: "presente", label: "Presente" },
   { value: "subsidio", label: "Subsídio" },
   { value: "bonus", label: "Bónus" },
   { value: "outro", label: "Outro" },
 ];
+const legacyLabel = (val: string) => legacyExtraCategories.find((c) => c.value === val)?.label;
 
 const PERSON_COLORS: Record<string, string> = {
   Daniel: "hsl(200, 70%, 50%)",
@@ -41,10 +45,17 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
   const salaries = allSalaries.filter((s) => inRange(s.date));
   const extras = allExtras.filter((e) => inRange(e.date));
 
+  const { byType } = useCategories();
+  const incomeCats = useMemo(() => {
+    const dyn = byType("income");
+    return dyn.length > 0 ? dyn : legacyExtraCategories.map((c) => c.label);
+  }, [byType]);
+  const defaultExtraCat = incomeCats[0] ?? "Outro";
+
   const [salaryOpen, setSalaryOpen] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
   const [salaryForm, setSalaryForm] = useState({ source: "", amount: "", person: "Daniel", date: new Date().toISOString().split("T")[0] });
-  const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
+  const [extraForm, setExtraForm] = useState({ description: "", amount: "", category: defaultExtraCat, date: new Date().toISOString().split("T")[0] });
 
   const handleSalarySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +74,7 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
     e.preventDefault();
     if (!extraForm.description || !extraForm.amount) return;
     onAddExtra({ ...extraForm, amount: parseFloat(extraForm.amount) });
-    setExtraForm({ description: "", amount: "", category: "outro", date: new Date().toISOString().split("T")[0] });
+    setExtraForm({ description: "", amount: "", category: defaultExtraCat, date: new Date().toISOString().split("T")[0] });
     setExtraOpen(false);
   };
 
@@ -105,8 +116,8 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                 <Select value={extraForm.category} onValueChange={(v) => setExtraForm({ ...extraForm, category: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {extraCategories.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    {incomeCats.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -208,7 +219,7 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-base truncate">{ex.description}</p>
                             <p className="text-xs text-muted-foreground">
-                              {extraCategories.find((c) => c.value === ex.category)?.label || ex.category} · {fmtDate(ex.date)}
+                              {legacyLabel(ex.category) || ex.category} · {fmtDate(ex.date)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
