@@ -76,6 +76,11 @@ function findCol(headers: string[], keywords: string[]): number {
 }
 
 export default function CSVImportDialog({ onImport, existingTransactions }: Props) {
+  const { byType } = useCategories();
+  const expenseCats = (() => {
+    const dyn = byType("expense");
+    return dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+  })();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -290,7 +295,7 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
                         <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
                           <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            {expenseCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </td>
