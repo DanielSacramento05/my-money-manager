@@ -102,7 +102,7 @@ export interface ExtraIncome {
   date: string;
 }
 
-export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions" | "income";
+export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions" | "income" | "categories";
 
 export const EXPENSE_CATEGORIES = [
   "Casa",
