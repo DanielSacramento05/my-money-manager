@@ -116,8 +116,8 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                 <Select value={extraForm.category} onValueChange={(v) => setExtraForm({ ...extraForm, category: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {extraCategories.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    {incomeCats.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -219,7 +219,7 @@ export default function IncomePanel({ salaries: allSalaries, extras: allExtras, 
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-base truncate">{ex.description}</p>
                             <p className="text-xs text-muted-foreground">
-                              {extraCategories.find((c) => c.value === ex.category)?.label || ex.category} · {fmtDate(ex.date)}
+                              {legacyLabel(ex.category) || ex.category} · {fmtDate(ex.date)}
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
