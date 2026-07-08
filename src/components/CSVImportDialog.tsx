@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EXPENSE_CATEGORIES, type Transaction } from "@/types/finance";
+import { useCategories } from "@/hooks/useCategories";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
