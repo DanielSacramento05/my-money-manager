@@ -140,7 +140,7 @@ export default function Dashboard({
         balanco: Math.round((income - expense) * 100) / 100,
       };
     });
-  }, [filteredSalaries, filteredExtras, filteredExpenses, monthsBack]);
+  }, [filteredSalaries, filteredExtras, filteredExpenses, monthsBack, referenceDate]);
 
   // Trend: last month vs previous (within evolution)
   const lastTwo = monthlyEvolution.slice(-2);
