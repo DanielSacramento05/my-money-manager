@@ -31,19 +31,19 @@ interface ChartData {
 }
 
 export function useExpensesChartData(expenses: Transaction[]): ChartData | null {
-  const { monthsBack } = usePeriodFilter();
+  const { monthsBack, referenceDate } = usePeriodFilter();
   const data = useMemo<ChartData | null>(() => {
     if (expenses.length === 0) return null;
 
-    const now = new Date();
-    const currentMonthKey = getMonthKey(now);
+    const currentMonthKey = getMonthKey(referenceDate);
 
     // Months according to active period filter
     const months: string[] = [];
     for (let i = monthsBack - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i);
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i);
       months.push(getMonthKey(d));
     }
+
 
     // Monthly totals
     const monthlyTotals = new Map<string, number>();
