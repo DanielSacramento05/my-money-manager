@@ -13,7 +13,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter basename="/moneyManager"
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}
       >
         <Routes>
           <Route path="/" element={<Index />} />
