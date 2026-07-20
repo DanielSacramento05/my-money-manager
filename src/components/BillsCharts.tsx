@@ -59,7 +59,8 @@ interface Props { bills: Bill[] }
 
 export function useBillsChartData(bills: Bill[]): ChartData | null {
   const activeCats = [...new Set(bills.map((b) => b.category))];
-  const now = new Date();
+  const today = new Date();
+  const now = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const currentMonthKey = getMonthKey(now);
 
   // Build monthly data per category from payments

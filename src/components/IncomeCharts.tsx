@@ -26,27 +26,27 @@ interface Props {
 }
 
 export default function IncomeCharts({ salaries, extras }: Props) {
-  const { monthsBack } = usePeriodFilter();
-  const now = new Date();
-  const currentMonthKey = getMonthKey(now);
+  const { monthsBack, referenceDate } = usePeriodFilter();
+  const currentMonthKey = getMonthKey(referenceDate);
 
   const months = useMemo(() => {
     const m: string[] = [];
     for (let i = monthsBack - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i);
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i);
       m.push(getMonthKey(d));
     }
     return m;
-  }, [monthsBack]);
+  }, [monthsBack, referenceDate]);
 
   const heatmapMonths = useMemo(() => {
     const m: string[] = [];
     for (let i = monthsBack - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i);
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i);
       m.push(getMonthKey(d));
     }
     return m;
-  }, [monthsBack]);
+  }, [monthsBack, referenceDate]);
+
 
   const people = useMemo(() => [...new Set(salaries.map((s) => s.person))], [salaries]);
 

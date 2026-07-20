@@ -99,7 +99,7 @@ export default function Dashboard({
   transactions, salaries, extras, bills,
   monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
-  const { inRange, monthsBack } = usePeriodFilter();
+  const { inRange, monthsBack, referenceDate } = usePeriodFilter();
 
   const filteredSalaries = salaries.filter((s) => inRange(s.date));
   const filteredExtras = extras.filter((e) => inRange(e.date));
@@ -116,10 +116,10 @@ export default function Dashboard({
 
   // Monthly evolution
   const monthlyEvolution = useMemo(() => {
-    const now = new Date();
     const months: { key: string; label: string }[] = [];
     for (let i = monthsBack - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i);
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i);
+
       months.push({
         key: monthKey(d),
         label: d.toLocaleDateString("pt-PT", { month: "short" }),
@@ -140,7 +140,7 @@ export default function Dashboard({
         balanco: Math.round((income - expense) * 100) / 100,
       };
     });
-  }, [filteredSalaries, filteredExtras, filteredExpenses, monthsBack]);
+  }, [filteredSalaries, filteredExtras, filteredExpenses, monthsBack, referenceDate]);
 
   // Trend: last month vs previous (within evolution)
   const lastTwo = monthlyEvolution.slice(-2);

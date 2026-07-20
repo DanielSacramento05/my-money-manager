@@ -13,6 +13,8 @@ interface PeriodFilterContextValue {
   period: PeriodKey;
   setPeriod: (p: PeriodKey) => void;
   cutoff: Date | null;
+  endCutoff: Date; // exclusive upper bound = first day of current month
+  referenceDate: Date; // last day of previous (last complete) month
   inRange: (dateStr: string) => boolean;
   monthsBack: number; // useful number of months to render in time series (12 when "all")
 }
@@ -24,19 +26,28 @@ export function PeriodFilterProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PeriodFilterContextValue>(() => {
     const def = PERIOD_OPTIONS.find((p) => p.key === period)!;
+    const now = new Date();
+    // Exclude current (incomplete) month
+    const endCutoff = new Date(now.getFullYear(), now.getMonth(), 1);
+    endCutoff.setHours(0, 0, 0, 0);
+    // Reference = last day of previous month
+    const referenceDate = new Date(endCutoff.getTime() - 1);
+
     let cutoff: Date | null = null;
     if (def.months !== null) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - def.months);
+      // Start = first day of month, N complete months back from previous month
+      const d = new Date(endCutoff.getFullYear(), endCutoff.getMonth() - def.months, 1);
       d.setHours(0, 0, 0, 0);
       cutoff = d;
     }
     const inRange = (dateStr: string) => {
-      if (!cutoff) return true;
-      return new Date(dateStr) >= cutoff;
+      const t = new Date(dateStr);
+      if (t >= endCutoff) return false;
+      if (cutoff && t < cutoff) return false;
+      return true;
     };
     const monthsBack = def.months ?? 12;
-    return { period, setPeriod, cutoff, inRange, monthsBack };
+    return { period, setPeriod, cutoff, endCutoff, referenceDate, inRange, monthsBack };
   }, [period]);
 
   return <PeriodFilterContext.Provider value={value}>{children}</PeriodFilterContext.Provider>;
