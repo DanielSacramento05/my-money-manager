@@ -81,7 +81,7 @@ export function useExpensesChartData(expenses: Transaction[]): ChartData | null 
     }));
 
     return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors };
-  }, [expenses, monthsBack, referenceDate]);
+  }, [expenses, monthsBackInclusive, referenceDateInclusive]);
 
   return data;
 }
