@@ -203,12 +203,42 @@ export default function Dashboard({
   const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
   const currentBalance = currentIncome - currentExpenses;
   const projectedExpenses = monthProgress > 0 ? currentExpenses / monthProgress : 0;
-  const currentTopCategory = (() => {
+  const currentCategoryBreakdown = useMemo(() => {
     const totals = new Map<string, number>();
     currentExpensesList.forEach((e) => totals.set(e.category, (totals.get(e.category) || 0) + e.amount));
-    const top = [...totals.entries()].sort((a, b) => b[1] - a[1])[0];
-    return top ? { name: top[0], amount: top[1] } : null;
-  })();
+    return [...totals.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, value], i) => ({
+        category,
+        value: Math.round(value * 100) / 100,
+        color: `hsl(${(i * 47) % 360}, 65%, 55%)`,
+      }));
+  }, [currentExpensesList]);
+  const currentTopCategory = currentCategoryBreakdown[0]
+    ? { name: currentCategoryBreakdown[0].category, amount: currentCategoryBreakdown[0].value }
+    : null;
+
+  // Daily cumulative spending (current month)
+  const dailyCumulative = useMemo(() => {
+    const perDay = new Array(daysInMonth).fill(0);
+    currentExpensesList.forEach((e) => {
+      const day = parseInt(e.date.slice(8, 10));
+      if (day >= 1 && day <= daysInMonth) perDay[day - 1] += e.amount;
+    });
+    const paceTarget = projectedExpenses; // final projection
+    let acc = 0;
+    return perDay.map((v, i) => {
+      acc += v;
+      const day = i + 1;
+      const isFuture = day > dayOfMonth;
+      return {
+        day: `${day}`,
+        acumulado: isFuture ? null : Math.round(acc * 100) / 100,
+        projecao: Math.round((paceTarget * (day / daysInMonth)) * 100) / 100,
+      };
+    });
+  }, [currentExpensesList, daysInMonth, dayOfMonth, projectedExpenses]);
+
 
   return (
     <div className="space-y-3">
