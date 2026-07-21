@@ -31,16 +31,16 @@ interface ChartData {
 }
 
 export function useExpensesChartData(expenses: Transaction[]): ChartData | null {
-  const { monthsBack, referenceDate } = usePeriodFilter();
+  const { monthsBackInclusive, referenceDateInclusive } = usePeriodFilter();
   const data = useMemo<ChartData | null>(() => {
     if (expenses.length === 0) return null;
 
-    const currentMonthKey = getMonthKey(referenceDate);
+    const currentMonthKey = getMonthKey(referenceDateInclusive);
 
-    // Months according to active period filter
+    // Months according to active period filter (includes current month)
     const months: string[] = [];
-    for (let i = monthsBack - 1; i >= 0; i--) {
-      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() - i);
+    for (let i = monthsBackInclusive - 1; i >= 0; i--) {
+      const d = new Date(referenceDateInclusive.getFullYear(), referenceDateInclusive.getMonth() - i);
       months.push(getMonthKey(d));
     }
 
