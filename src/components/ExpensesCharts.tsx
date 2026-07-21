@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Transaction } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend, PieChart, Pie, Cell, Tooltip } from "recharts";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
