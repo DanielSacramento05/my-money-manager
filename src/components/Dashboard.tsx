@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import {
   Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
-  PieChart, Pie, Cell,
+  PieChart, Pie, Cell, AreaChart, Area,
 } from "recharts";
 import type { Transaction, Salary, ExtraIncome, Bill } from "@/types/finance";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
