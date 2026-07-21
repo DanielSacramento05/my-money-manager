@@ -185,6 +185,31 @@ export default function Dashboard({
   // Bills heatmap reuse
   const billsChartData = useBillsChartData(bills);
 
+  // Current month snapshot (raw, not filtered by period)
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthLabel = now.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const dayOfMonth = now.getDate();
+  const monthProgress = dayOfMonth / daysInMonth;
+
+  const currentIncome = [
+    ...salaries.filter((s) => s.date.startsWith(currentMonthKey)),
+    ...extras.filter((e) => e.date.startsWith(currentMonthKey)),
+  ].reduce((s, x) => s + x.amount, 0);
+  const currentExpensesList = transactions.filter(
+    (t) => t.type === "expense" && t.date.startsWith(currentMonthKey)
+  );
+  const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
+  const currentBalance = currentIncome - currentExpenses;
+  const projectedExpenses = monthProgress > 0 ? currentExpenses / monthProgress : 0;
+  const currentTopCategory = (() => {
+    const totals = new Map<string, number>();
+    currentExpensesList.forEach((e) => totals.set(e.category, (totals.get(e.category) || 0) + e.amount));
+    const top = [...totals.entries()].sort((a, b) => b[1] - a[1])[0];
+    return top ? { name: top[0], amount: top[1] } : null;
+  })();
+
   return (
     <div className="space-y-3">
       <div className="flex items-end justify-between">
