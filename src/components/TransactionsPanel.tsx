@@ -191,6 +191,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
               <ExpensesCategoryPie data={chartData} />
               <ExpensesEvolutionChart data={chartData} />
             </div>
+            <ExpensesCategoryMonthlyChart data={chartData} />
           </div>
         )}
       </div>
