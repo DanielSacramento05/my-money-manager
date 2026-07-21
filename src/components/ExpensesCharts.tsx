@@ -83,7 +83,25 @@ export function useExpensesChartData(expenses: Transaction[]): ChartData | null 
       category, value: Math.round(value * 100) / 100, color: categoryColors[category],
     }));
 
-    return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors };
+    // Monthly per-category (top 6 categories, others grouped)
+    const topCategories = sortedCats.slice(0, 6).map(([c]) => c);
+    const categoryMonthly = months.map((m) => {
+      const [year, mo] = m.split("-");
+      const label = new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
+      const row: { month: string; monthKey: string; [k: string]: number | string } = { month: label, monthKey: m };
+      topCategories.forEach((c) => { row[c] = 0; });
+      row["Outras"] = 0;
+      expenses.forEach((e) => {
+        if (e.date.slice(0, 7) !== m) return;
+        const key = topCategories.includes(e.category) ? e.category : "Outras";
+        row[key] = ((row[key] as number) || 0) + e.amount;
+      });
+      topCategories.forEach((c) => { row[c] = Math.round((row[c] as number) * 100) / 100; });
+      row["Outras"] = Math.round((row["Outras"] as number) * 100) / 100;
+      return row;
+    });
+
+    return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors, categoryMonthly, topCategories, rawExpenses: expenses };
   }, [expenses, monthsBackInclusive, referenceDateInclusive]);
 
   return data;
