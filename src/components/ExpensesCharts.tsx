@@ -28,6 +28,9 @@ interface ChartData {
   categoryBreakdown: { category: string; value: number; color: string }[];
   monthlyEvolution: { month: string; monthKey: string; total: number }[];
   categoryColors: Record<string, string>;
+  categoryMonthly: { month: string; monthKey: string; [cat: string]: number | string }[];
+  topCategories: string[];
+  rawExpenses: Transaction[];
 }
 
 export function useExpensesChartData(expenses: Transaction[]): ChartData | null {
