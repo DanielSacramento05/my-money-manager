@@ -11,7 +11,7 @@ import { Plus, ChevronDown, ChevronUp } from "lucide-react";
 import ConfirmDeleteButton from "./ConfirmDeleteButton";
 import CSVImportDialog from "./CSVImportDialog";
 import { api } from "@/lib/api";
-import { useExpensesChartData, ExpensesSummaryCards, ExpensesCategoryPie, ExpensesEvolutionChart } from "./ExpensesCharts";
+import { useExpensesChartData, ExpensesSummaryCards, ExpensesCategoryPie, ExpensesEvolutionChart, ExpensesCategoryMonthlyChart } from "./ExpensesCharts";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
@@ -191,6 +191,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
               <ExpensesCategoryPie data={chartData} />
               <ExpensesEvolutionChart data={chartData} />
             </div>
+            <ExpensesCategoryMonthlyChart data={chartData} />
           </div>
         )}
       </div>

@@ -28,6 +28,9 @@ interface ChartData {
   categoryBreakdown: { category: string; value: number; color: string }[];
   monthlyEvolution: { month: string; monthKey: string; total: number }[];
   categoryColors: Record<string, string>;
+  categoryMonthly: { month: string; monthKey: string; [cat: string]: number | string }[];
+  topCategories: string[];
+  rawExpenses: Transaction[];
 }
 
 export function useExpensesChartData(expenses: Transaction[]): ChartData | null {
@@ -80,7 +83,25 @@ export function useExpensesChartData(expenses: Transaction[]): ChartData | null 
       category, value: Math.round(value * 100) / 100, color: categoryColors[category],
     }));
 
-    return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors };
+    // Monthly per-category (top 6 categories, others grouped)
+    const topCategories = sortedCats.slice(0, 6).map(([c]) => c);
+    const categoryMonthly = months.map((m) => {
+      const [year, mo] = m.split("-");
+      const label = new Date(parseInt(year), parseInt(mo) - 1).toLocaleDateString("pt-PT", { month: "short" });
+      const row: { month: string; monthKey: string; [k: string]: number | string } = { month: label, monthKey: m };
+      topCategories.forEach((c) => { row[c] = 0; });
+      row["Outras"] = 0;
+      expenses.forEach((e) => {
+        if (e.date.slice(0, 7) !== m) return;
+        const key = topCategories.includes(e.category) ? e.category : "Outras";
+        row[key] = ((row[key] as number) || 0) + e.amount;
+      });
+      topCategories.forEach((c) => { row[c] = Math.round((row[c] as number) * 100) / 100; });
+      row["Outras"] = Math.round((row["Outras"] as number) * 100) / 100;
+      return row;
+    });
+
+    return { currentTotal, avgMonthly, monthChange, categoryBreakdown, monthlyEvolution, categoryColors, categoryMonthly, topCategories, rawExpenses: expenses };
   }, [expenses, monthsBackInclusive, referenceDateInclusive]);
 
   return data;
@@ -188,6 +209,46 @@ export function ExpensesEvolutionChart({ data }: { data: ChartData }) {
               dot={{ r: 4, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }} />
           </ComposedChart>
         </ChartContainer>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ExpensesCategoryMonthlyChart({ data }: { data: ChartData }) {
+  const cats = data.topCategories;
+  const hasOthers = data.categoryMonthly.some((r) => (r["Outras"] as number) > 0);
+  const allKeys = hasOthers ? [...cats, "Outras"] : cats;
+  const colorFor = (k: string) => k === "Outras" ? "hsl(var(--muted-foreground))" : (data.categoryColors[k] || "hsl(var(--primary))");
+
+  return (
+    <Card className="h-full">
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            Gasto Mensal por Categoria
+          </h3>
+        </div>
+        {data.categoryMonthly.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center py-8">Sem dados suficientes</p>
+        ) : (
+          <ChartContainer config={{}} className="w-full h-[300px]">
+            <BarChart data={data.categoryMonthly} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="month" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+              <YAxis tick={{ fontSize: 11 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
+              <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
+                <span className="flex items-center justify-between gap-4">
+                  <span>{n as string}</span>
+                  <span className="font-mono font-medium">{fmt(v as number)}</span>
+                </span>
+              )} />} />
+              <Legend iconSize={8} wrapperStyle={{ fontSize: "10px" }} />
+              {allKeys.map((k) => (
+                <Bar key={k} dataKey={k} stackId="cat" fill={colorFor(k)} radius={[0, 0, 0, 0]} />
+              ))}
+            </BarChart>
+          </ChartContainer>
+        )}
       </CardContent>
     </Card>
   );
