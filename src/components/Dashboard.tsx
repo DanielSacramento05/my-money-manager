@@ -329,6 +329,93 @@ export default function Dashboard({
         </CardContent>
       </Card>
 
+      {/* Este Mês · Gráficos: categoria + ritmo diário */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+          <CardContent className="p-3">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Este mês · por categoria
+              </h3>
+              <span className="text-[10px] text-muted-foreground">{fmtCompact(currentExpenses)}</span>
+            </div>
+            {currentCategoryBreakdown.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-8">Sem despesas este mês</p>
+            ) : (
+              <div className="grid grid-cols-[140px_1fr] gap-3 items-center">
+                <ChartContainer config={{}} className="aspect-square w-[140px]">
+                  <PieChart>
+                    <Pie data={currentCategoryBreakdown} dataKey="value" nameKey="category" innerRadius="55%" outerRadius="90%" paddingAngle={2}>
+                      {currentCategoryBreakdown.map((c) => (<Cell key={c.category} fill={c.color} stroke="hsl(var(--background))" strokeWidth={2} />))}
+                    </Pie>
+                    <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
+                      <span className="flex items-center justify-between gap-4">
+                        <span>{n as string}</span>
+                        <span className="font-mono font-medium">{fmt(v as number)}</span>
+                      </span>
+                    )} />} />
+                  </PieChart>
+                </ChartContainer>
+                <div className="space-y-1 max-h-[160px] overflow-y-auto pr-1">
+                  {currentCategoryBreakdown.map((c) => (
+                    <div key={c.category} className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                        <span className="truncate">{c.category}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-medium">{fmtCompact(c.value)}</span>
+                        <span className="text-muted-foreground w-8 text-right">
+                          {currentExpenses > 0 ? `${((c.value / currentExpenses) * 100).toFixed(0)}%` : "0%"}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+          <CardContent className="p-3">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Ritmo diário · acumulado
+              </h3>
+              <span className="text-[10px] text-muted-foreground">
+                Projeção: {fmtCompact(projectedExpenses)}
+              </span>
+            </div>
+            <ChartContainer
+              config={{
+                acumulado: { label: "Acumulado", color: "hsl(var(--destructive))" },
+                projecao: { label: "Ritmo projetado", color: "hsl(var(--muted-foreground))" },
+              }}
+              className="w-full h-[200px]"
+            >
+              <AreaChart data={dailyCumulative} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+                <XAxis dataKey="day" tick={{ fontSize: 10 }} className="fill-muted-foreground" />
+                <YAxis tick={{ fontSize: 10 }} className="fill-muted-foreground" tickFormatter={(v) => `${v}€`} />
+                <ChartTooltip content={<ChartTooltipContent formatter={(v, n) => (
+                  <span className="flex items-center justify-between gap-4">
+                    <span>{n as string}</span>
+                    <span className="font-mono font-medium">{fmt(v as number)}</span>
+                  </span>
+                )} />} />
+                <Legend iconSize={8} wrapperStyle={{ fontSize: "10px" }} />
+                <Area type="monotone" dataKey="projecao" name="Ritmo projetado" stroke="hsl(var(--muted-foreground))"
+                  strokeDasharray="4 4" fill="hsl(var(--muted-foreground))" fillOpacity={0.05} />
+                <Area type="monotone" dataKey="acumulado" name="Acumulado" stroke="hsl(var(--destructive))"
+                  strokeWidth={2} fill="hsl(var(--destructive))" fillOpacity={0.15} connectNulls={false} />
+              </AreaChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+
       {/* Linha 1: Rendimentos vs Despesas (full-width) */}
       <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
         <CardContent className="p-3">
