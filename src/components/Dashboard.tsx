@@ -99,11 +99,11 @@ export default function Dashboard({
   transactions, salaries, extras, bills,
   monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
-  const { inRange, monthsBack, referenceDate } = usePeriodFilter();
+  const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
 
-  const filteredSalaries = salaries.filter((s) => inRange(s.date));
-  const filteredExtras = extras.filter((e) => inRange(e.date));
-  const filteredExpenses = transactions.filter((t) => t.type === "expense" && inRange(t.date));
+  const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
+  const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
+  const filteredExpenses = transactions.filter((t) => t.type === "expense" && inRangeStrict(t.date));
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
