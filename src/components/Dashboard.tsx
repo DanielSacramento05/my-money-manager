@@ -99,11 +99,11 @@ export default function Dashboard({
   transactions, salaries, extras, bills,
   monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
-  const { inRange, monthsBack, referenceDate } = usePeriodFilter();
+  const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
 
-  const filteredSalaries = salaries.filter((s) => inRange(s.date));
-  const filteredExtras = extras.filter((e) => inRange(e.date));
-  const filteredExpenses = transactions.filter((t) => t.type === "expense" && inRange(t.date));
+  const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
+  const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
+  const filteredExpenses = transactions.filter((t) => t.type === "expense" && inRangeStrict(t.date));
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
@@ -185,6 +185,31 @@ export default function Dashboard({
   // Bills heatmap reuse
   const billsChartData = useBillsChartData(bills);
 
+  // Current month snapshot (raw, not filtered by period)
+  const now = new Date();
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthLabel = now.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const dayOfMonth = now.getDate();
+  const monthProgress = dayOfMonth / daysInMonth;
+
+  const currentIncome = [
+    ...salaries.filter((s) => s.date.startsWith(currentMonthKey)),
+    ...extras.filter((e) => e.date.startsWith(currentMonthKey)),
+  ].reduce((s, x) => s + x.amount, 0);
+  const currentExpensesList = transactions.filter(
+    (t) => t.type === "expense" && t.date.startsWith(currentMonthKey)
+  );
+  const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
+  const currentBalance = currentIncome - currentExpenses;
+  const projectedExpenses = monthProgress > 0 ? currentExpenses / monthProgress : 0;
+  const currentTopCategory = (() => {
+    const totals = new Map<string, number>();
+    currentExpensesList.forEach((e) => totals.set(e.category, (totals.get(e.category) || 0) + e.amount));
+    const top = [...totals.entries()].sort((a, b) => b[1] - a[1])[0];
+    return top ? { name: top[0], amount: top[1] } : null;
+  })();
+
   return (
     <div className="space-y-3">
       <div className="flex items-end justify-between">
@@ -226,6 +251,53 @@ export default function Dashboard({
           tone="neutral"
         />
       </div>
+
+      {/* Este Mês (dados em tempo real do mês atual) */}
+      <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Este mês · <span className="capitalize text-foreground">{currentMonthLabel}</span>
+              </h3>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Dia {dayOfMonth} de {daysInMonth} · {(monthProgress * 100).toFixed(0)}% do mês decorrido
+              </p>
+            </div>
+            <div className="w-32 h-1.5 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary transition-all" style={{ width: `${monthProgress * 100}%` }} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3 rounded-lg bg-success/10 border border-success/20">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Rendimentos</p>
+              <p className="text-lg font-display font-bold text-success mt-1">{fmt(currentIncome)}</p>
+            </div>
+            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Despesas</p>
+              <p className="text-lg font-display font-bold text-destructive mt-1">{fmt(currentExpenses)}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Projeção: {fmtCompact(projectedExpenses)}
+              </p>
+            </div>
+            <div className={`p-3 rounded-lg border ${currentBalance >= 0 ? "bg-primary/10 border-primary/20" : "bg-destructive/10 border-destructive/20"}`}>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Saldo</p>
+              <p className={`text-lg font-display font-bold mt-1 ${currentBalance >= 0 ? "text-primary" : "text-destructive"}`}>{fmt(currentBalance)}</p>
+            </div>
+            <div className="p-3 rounded-lg bg-accent/20 border border-accent/30">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Maior categoria</p>
+              {currentTopCategory ? (
+                <>
+                  <p className="text-lg font-display font-bold mt-1 truncate">{currentTopCategory.name}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{fmt(currentTopCategory.amount)}</p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-2">Sem despesas ainda</p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Linha 1: Rendimentos vs Despesas (full-width) */}
       <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
