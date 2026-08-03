@@ -41,12 +41,16 @@ function parseAmount(raw: string): number {
 // Parse PT date "DD-MM-YYYY" or "DD/MM/YYYY" → "YYYY-MM-DD"
 function parseDate(raw: string): string {
   if (!raw) return new Date().toISOString().split("T")[0];
-  const m = raw.trim().match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  // ISO?
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.substring(0, 10);
+  const t = raw.trim();
+  const m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) {
+    const y = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.substring(0, 10);
   return new Date().toISOString().split("T")[0];
 }
+
 
 function splitCSVLine(line: string, delim: string): string[] {
   const out: string[] = [];
@@ -87,90 +91,120 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const buildRows = async (matrix: string[][]) => {
+    const nonEmpty = matrix.filter((r) => r.some((c) => String(c ?? "").trim()));
+    if (nonEmpty.length < 2) {
+      setError("Ficheiro vazio ou sem dados.");
+      return;
+    }
+
+    // Find header line (banks have preamble lines)
+    let headerIdx = 0;
+    for (let i = 0; i < Math.min(nonEmpty.length, 20); i++) {
+      const lower = nonEmpty[i].join(" ").toLowerCase();
+      if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
+        headerIdx = i;
+        break;
+      }
+    }
+    const headers = nonEmpty[headerIdx].map((h) => String(h ?? "").trim());
+    // "Data Operação" first, ignoring "Data valor"
+    let dateCol = headers.findIndex((h) => {
+      const n = h.toLowerCase();
+      return n.includes("data") && (n.includes("opera") || n.includes("movimento"));
+    });
+    if (dateCol < 0) dateCol = findCol(headers, ["data"]);
+    const descCol = findCol(headers, ["descri"]);
+    const amtCol = findCol(headers, ["montante", "valor"]);
+
+    if (dateCol < 0 || descCol < 0 || amtCol < 0) {
+      setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
+      return;
+    }
+
+    const parsed: { date: string; description: string; amount: number }[] = [];
+    for (let i = headerIdx + 1; i < nonEmpty.length; i++) {
+      const cols = nonEmpty[i];
+      const amount = parseAmount(String(cols[amtCol] ?? ""));
+      if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
+      const description = String(cols[descCol] ?? "").trim();
+      if (!description) continue;
+      parsed.push({
+        date: parseDate(String(cols[dateCol] ?? "")),
+        description,
+        amount: Math.abs(amount),
+      });
+    }
+
+    if (parsed.length === 0) {
+      setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
+      return;
+    }
+
+    const existingKeys = new Set(
+      existingTransactions
+        .filter((t) => t.type === "expense")
+        .map((t) => dupKey(t.date, t.description, t.amount))
+    );
+
+    const matches = await api.categoryRules.match(parsed.map((p) => p.description));
+    const seenInFile = new Set<string>();
+    const withCats: ParsedRow[] = parsed.map((p, i) => {
+      const key = dupKey(p.date, p.description, p.amount);
+      const isDup = existingKeys.has(key) || seenInFile.has(key);
+      seenInFile.add(key);
+      return {
+        ...p,
+        category: matches[i]?.category || "Outros",
+        selected: !isDup,
+        duplicate: isDup,
+      };
+    });
+    setRows(withCats);
+  };
+
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
     try {
-      const text = await file.text();
-      // Try multiple encodings? text() uses utf-8 by default. Banks often use latin1.
-      // If we see replacement chars, retry as latin1
-      let content = text;
-      if (text.includes("\uFFFD")) {
+      const isExcel = /\.(xls|xlsx|xlsm)$/i.test(file.name);
+      let matrix: string[][];
+
+      if (isExcel) {
+        const XLSX = await import("xlsx");
         const buf = await file.arrayBuffer();
-        content = new TextDecoder("iso-8859-1").decode(buf);
-      }
-
-      const lines = content.split(/\r?\n/).filter((l) => l.trim());
-      if (lines.length < 2) {
-        setError("Ficheiro vazio ou sem dados.");
-        return;
-      }
-
-      // Find header line (some banks have preamble lines)
-      let headerIdx = 0;
-      for (let i = 0; i < Math.min(lines.length, 15); i++) {
-        const lower = lines[i].toLowerCase();
-        if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
-          headerIdx = i;
-          break;
+        const wb = XLSX.read(buf, { type: "array", cellDates: true, raw: false });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" });
+        matrix = json.map((r) => (r || []).map((c) => (c instanceof Date ? c.toISOString().slice(0, 10) : String(c ?? ""))));
+      } else {
+        const text = await file.text();
+        let content = text;
+        if (text.includes("\uFFFD")) {
+          const buf = await file.arrayBuffer();
+          content = new TextDecoder("iso-8859-1").decode(buf);
         }
-      }
-      const delim = detectDelim(lines[headerIdx]);
-      const headers = splitCSVLine(lines[headerIdx], delim);
-      const dateCol = findCol(headers, ["data"]);
-      const descCol = findCol(headers, ["descri"]);
-      const amtCol = findCol(headers, ["montante", "valor"]);
-
-      if (dateCol < 0 || descCol < 0 || amtCol < 0) {
-        setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
-        return;
-      }
-
-      const parsed: { date: string; description: string; amount: number }[] = [];
-      for (let i = headerIdx + 1; i < lines.length; i++) {
-        const cols = splitCSVLine(lines[i], delim);
-        if (cols.length < headers.length) continue;
-        const amount = parseAmount(cols[amtCol]);
-        if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
-        parsed.push({
-          date: parseDate(cols[dateCol]),
-          description: cols[descCol],
-          amount: Math.abs(amount),
-        });
+        const lines = content.split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) {
+          setError("Ficheiro vazio ou sem dados.");
+          return;
+        }
+        let hIdx = 0;
+        for (let i = 0; i < Math.min(lines.length, 20); i++) {
+          const lower = lines[i].toLowerCase();
+          if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) { hIdx = i; break; }
+        }
+        const delim = detectDelim(lines[hIdx]);
+        matrix = lines.map((l) => splitCSVLine(l, delim));
       }
 
-      if (parsed.length === 0) {
-        setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
-        return;
-      }
-
-      // Existing dup index (against current expenses)
-      const existingKeys = new Set(
-        existingTransactions
-          .filter((t) => t.type === "expense")
-          .map((t) => dupKey(t.date, t.description, t.amount))
-      );
-
-      // Get category suggestions
-      const matches = await api.categoryRules.match(parsed.map((p) => p.description));
-      const seenInFile = new Set<string>();
-      const withCats: ParsedRow[] = parsed.map((p, i) => {
-        const key = dupKey(p.date, p.description, p.amount);
-        const isDup = existingKeys.has(key) || seenInFile.has(key);
-        seenInFile.add(key);
-        return {
-          ...p,
-          category: matches[i]?.category || "Outros",
-          selected: !isDup,
-          duplicate: isDup,
-        };
-      });
-      setRows(withCats);
+      await buildRows(matrix);
     } catch (err: any) {
       setError(err.message || "Erro ao processar o ficheiro.");
     }
   };
+
 
   const handleImport = async () => {
     // Hard guard: never import duplicates even if user manually re-checked
@@ -220,16 +254,17 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
       </Button>
       <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Importar Extrato Bancário (CSV)</DialogTitle>
+          <DialogTitle>Importar Extrato Bancário (CSV / Excel)</DialogTitle>
         </DialogHeader>
 
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-12 border-2 border-dashed rounded-lg">
             <FileText className="h-12 w-12 text-muted-foreground" />
             <p className="text-sm text-muted-foreground text-center max-w-md">
-              Seleciona o ficheiro CSV do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
+              Seleciona o ficheiro CSV, XLS ou XLSX do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
             </p>
-            <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={handleFile} className="hidden" />
+            <input ref={fileRef} type="file" accept=".csv,.xls,.xlsx,.xlsm,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleFile} className="hidden" />
+
             <Button onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4 mr-2" />Escolher ficheiro
             </Button>
