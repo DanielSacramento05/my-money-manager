@@ -257,9 +257,10 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
           <div className="flex flex-col items-center justify-center gap-4 py-12 border-2 border-dashed rounded-lg">
             <FileText className="h-12 w-12 text-muted-foreground" />
             <p className="text-sm text-muted-foreground text-center max-w-md">
-              Seleciona o ficheiro CSV do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
+              Seleciona o ficheiro CSV, XLS ou XLSX do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
             </p>
-            <input ref={fileRef} type="file" accept=".csv,text/csv" onChange={handleFile} className="hidden" />
+            <input ref={fileRef} type="file" accept=".csv,.xls,.xlsx,.xlsm,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleFile} className="hidden" />
+
             <Button onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4 mr-2" />Escolher ficheiro
             </Button>
