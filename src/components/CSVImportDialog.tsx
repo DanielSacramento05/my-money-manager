@@ -31,25 +31,56 @@ function dupKey(date: string, description: string, amount: number) {
   return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
-// Parse PT number "-1.234,56" or "-1234,56"
-function parseAmount(raw: string): number {
-  if (!raw) return 0;
-  const cleaned = raw.replace(/\s/g, "").replace(/\./g, "").replace(",", ".");
-  return parseFloat(cleaned);
+// Parse amount from string/number: handles "-1.234,56", "1,234.56", "1234.56", "1.234,56 D", "123,45-"
+function parseAmount(raw: unknown): number {
+  if (typeof raw === "number") return raw;
+  let s = String(raw ?? "").trim();
+  if (!s) return NaN;
+  s = s.replace(/\s|\u00a0|€|EUR/gi, "");
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  if (s.endsWith("-")) { neg = true; s = s.slice(0, -1); }
+  if (s.startsWith("-")) { neg = true; s = s.slice(1); }
+  if (/D$/i.test(s) && /\d/.test(s)) { neg = true; s = s.replace(/D$/i, ""); }
+  s = s.replace(/C$/i, "");
+  const lastComma = s.lastIndexOf(",");
+  const lastDot = s.lastIndexOf(".");
+  if (lastComma > -1 && lastDot > -1) {
+    if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (lastComma > -1) {
+    // comma is decimal sep if it has <=2 trailing digits, else thousands
+    s = s.length - lastComma - 1 <= 2 ? s.replace(",", ".") : s.replace(/,/g, "");
+  } else if (lastDot > -1) {
+    if (s.length - lastDot - 1 === 3 && /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  }
+  const n = parseFloat(s);
+  if (isNaN(n)) return NaN;
+  return neg ? -n : n;
 }
 
-// Parse PT date "DD-MM-YYYY" or "DD/MM/YYYY" → "YYYY-MM-DD"
-function parseDate(raw: string): string {
-  if (!raw) return new Date().toISOString().split("T")[0];
-  const t = raw.trim();
-  const m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+// Parse date "DD-MM-YYYY", "DD/MM/YY", Date, or Excel serial → "YYYY-MM-DD"
+function parseDate(raw: unknown): string {
+  const today = () => new Date().toISOString().split("T")[0];
+  if (raw instanceof Date && !isNaN(raw.getTime())) {
+    return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, "0")}-${String(raw.getDate()).padStart(2, "0")}`;
+  }
+  if (typeof raw === "number" && raw > 20000 && raw < 80000) {
+    const d = new Date(Date.UTC(1899, 11, 30) + raw * 86400000);
+    return d.toISOString().split("T")[0];
+  }
+  const t = String(raw ?? "").trim();
+  if (!t) return today();
+  const m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
   if (m) {
     const y = m[3].length === 2 ? `20${m[3]}` : m[3];
     return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.substring(0, 10);
-  return new Date().toISOString().split("T")[0];
+  const d = new Date(t);
+  return isNaN(d.getTime()) ? today() : d.toISOString().split("T")[0];
 }
+
 
 
 function splitCSVLine(line: string, delim: string): string[] {
