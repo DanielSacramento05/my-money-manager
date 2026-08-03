@@ -122,31 +122,38 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const buildRows = async (matrix: string[][]) => {
-    const nonEmpty = matrix.filter((r) => r.some((c) => String(c ?? "").trim()));
+  const buildRows = async (matrix: unknown[][]) => {
+    const nonEmpty = matrix.filter((r) => (r || []).some((c) => String(c ?? "").trim()));
     if (nonEmpty.length < 2) {
       setError("Ficheiro vazio ou sem dados.");
       return;
     }
 
     // Find header line (banks have preamble lines)
-    let headerIdx = 0;
-    for (let i = 0; i < Math.min(nonEmpty.length, 20); i++) {
-      const lower = nonEmpty[i].join(" ").toLowerCase();
+    let headerIdx = -1;
+    for (let i = 0; i < Math.min(nonEmpty.length, 30); i++) {
+      const lower = nonEmpty[i].map((c) => String(c ?? "")).join(" ").toLowerCase();
       if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
         headerIdx = i;
         break;
       }
     }
+    if (headerIdx < 0) headerIdx = 0;
     const headers = nonEmpty[headerIdx].map((h) => String(h ?? "").trim());
+    const norm = (h: string) => h.toLowerCase().replace(/[^a-zà-ÿ]/gi, "");
     // "Data Operação" first, ignoring "Data valor"
     let dateCol = headers.findIndex((h) => {
-      const n = h.toLowerCase();
+      const n = norm(h);
       return n.includes("data") && (n.includes("opera") || n.includes("movimento"));
     });
-    if (dateCol < 0) dateCol = findCol(headers, ["data"]);
+    if (dateCol < 0) dateCol = headers.findIndex((h) => norm(h).includes("data"));
     const descCol = findCol(headers, ["descri"]);
-    const amtCol = findCol(headers, ["montante", "valor"]);
+    // "montante" has priority; "valor" only when not part of "data valor"
+    let amtCol = headers.findIndex((h) => norm(h).includes("montante"));
+    if (amtCol < 0) amtCol = headers.findIndex((h) => {
+      const n = norm(h);
+      return (n.includes("valor") || n.includes("importancia") || n.includes("debito")) && !n.includes("data");
+    });
 
     if (dateCol < 0 || descCol < 0 || amtCol < 0) {
       setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
@@ -156,16 +163,17 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
     const parsed: { date: string; description: string; amount: number }[] = [];
     for (let i = headerIdx + 1; i < nonEmpty.length; i++) {
       const cols = nonEmpty[i];
-      const amount = parseAmount(String(cols[amtCol] ?? ""));
+      const amount = parseAmount(cols[amtCol]);
       if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
       const description = String(cols[descCol] ?? "").trim();
       if (!description) continue;
       parsed.push({
-        date: parseDate(String(cols[dateCol] ?? "")),
+        date: parseDate(cols[dateCol]),
         description,
         amount: Math.abs(amount),
       });
     }
+
 
     if (parsed.length === 0) {
       setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
