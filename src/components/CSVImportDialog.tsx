@@ -87,90 +87,120 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const buildRows = async (matrix: string[][]) => {
+    const nonEmpty = matrix.filter((r) => r.some((c) => String(c ?? "").trim()));
+    if (nonEmpty.length < 2) {
+      setError("Ficheiro vazio ou sem dados.");
+      return;
+    }
+
+    // Find header line (banks have preamble lines)
+    let headerIdx = 0;
+    for (let i = 0; i < Math.min(nonEmpty.length, 20); i++) {
+      const lower = nonEmpty[i].join(" ").toLowerCase();
+      if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
+        headerIdx = i;
+        break;
+      }
+    }
+    const headers = nonEmpty[headerIdx].map((h) => String(h ?? "").trim());
+    // "Data Operação" first, ignoring "Data valor"
+    let dateCol = headers.findIndex((h) => {
+      const n = h.toLowerCase();
+      return n.includes("data") && (n.includes("opera") || n.includes("movimento"));
+    });
+    if (dateCol < 0) dateCol = findCol(headers, ["data"]);
+    const descCol = findCol(headers, ["descri"]);
+    const amtCol = findCol(headers, ["montante", "valor"]);
+
+    if (dateCol < 0 || descCol < 0 || amtCol < 0) {
+      setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
+      return;
+    }
+
+    const parsed: { date: string; description: string; amount: number }[] = [];
+    for (let i = headerIdx + 1; i < nonEmpty.length; i++) {
+      const cols = nonEmpty[i];
+      const amount = parseAmount(String(cols[amtCol] ?? ""));
+      if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
+      const description = String(cols[descCol] ?? "").trim();
+      if (!description) continue;
+      parsed.push({
+        date: parseDate(String(cols[dateCol] ?? "")),
+        description,
+        amount: Math.abs(amount),
+      });
+    }
+
+    if (parsed.length === 0) {
+      setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
+      return;
+    }
+
+    const existingKeys = new Set(
+      existingTransactions
+        .filter((t) => t.type === "expense")
+        .map((t) => dupKey(t.date, t.description, t.amount))
+    );
+
+    const matches = await api.categoryRules.match(parsed.map((p) => p.description));
+    const seenInFile = new Set<string>();
+    const withCats: ParsedRow[] = parsed.map((p, i) => {
+      const key = dupKey(p.date, p.description, p.amount);
+      const isDup = existingKeys.has(key) || seenInFile.has(key);
+      seenInFile.add(key);
+      return {
+        ...p,
+        category: matches[i]?.category || "Outros",
+        selected: !isDup,
+        duplicate: isDup,
+      };
+    });
+    setRows(withCats);
+  };
+
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
     try {
-      const text = await file.text();
-      // Try multiple encodings? text() uses utf-8 by default. Banks often use latin1.
-      // If we see replacement chars, retry as latin1
-      let content = text;
-      if (text.includes("\uFFFD")) {
+      const isExcel = /\.(xls|xlsx|xlsm)$/i.test(file.name);
+      let matrix: string[][];
+
+      if (isExcel) {
+        const XLSX = await import("xlsx");
         const buf = await file.arrayBuffer();
-        content = new TextDecoder("iso-8859-1").decode(buf);
-      }
-
-      const lines = content.split(/\r?\n/).filter((l) => l.trim());
-      if (lines.length < 2) {
-        setError("Ficheiro vazio ou sem dados.");
-        return;
-      }
-
-      // Find header line (some banks have preamble lines)
-      let headerIdx = 0;
-      for (let i = 0; i < Math.min(lines.length, 15); i++) {
-        const lower = lines[i].toLowerCase();
-        if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) {
-          headerIdx = i;
-          break;
+        const wb = XLSX.read(buf, { type: "array", cellDates: true, raw: false });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" });
+        matrix = json.map((r) => (r || []).map((c) => (c instanceof Date ? c.toISOString().slice(0, 10) : String(c ?? ""))));
+      } else {
+        const text = await file.text();
+        let content = text;
+        if (text.includes("\uFFFD")) {
+          const buf = await file.arrayBuffer();
+          content = new TextDecoder("iso-8859-1").decode(buf);
         }
-      }
-      const delim = detectDelim(lines[headerIdx]);
-      const headers = splitCSVLine(lines[headerIdx], delim);
-      const dateCol = findCol(headers, ["data"]);
-      const descCol = findCol(headers, ["descri"]);
-      const amtCol = findCol(headers, ["montante", "valor"]);
-
-      if (dateCol < 0 || descCol < 0 || amtCol < 0) {
-        setError(`Colunas não encontradas. Cabeçalho: ${headers.join(" | ")}`);
-        return;
-      }
-
-      const parsed: { date: string; description: string; amount: number }[] = [];
-      for (let i = headerIdx + 1; i < lines.length; i++) {
-        const cols = splitCSVLine(lines[i], delim);
-        if (cols.length < headers.length) continue;
-        const amount = parseAmount(cols[amtCol]);
-        if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
-        parsed.push({
-          date: parseDate(cols[dateCol]),
-          description: cols[descCol],
-          amount: Math.abs(amount),
-        });
+        const lines = content.split(/\r?\n/).filter((l) => l.trim());
+        if (lines.length < 2) {
+          setError("Ficheiro vazio ou sem dados.");
+          return;
+        }
+        let hIdx = 0;
+        for (let i = 0; i < Math.min(lines.length, 20); i++) {
+          const lower = lines[i].toLowerCase();
+          if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) { hIdx = i; break; }
+        }
+        const delim = detectDelim(lines[hIdx]);
+        matrix = lines.map((l) => splitCSVLine(l, delim));
       }
 
-      if (parsed.length === 0) {
-        setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
-        return;
-      }
-
-      // Existing dup index (against current expenses)
-      const existingKeys = new Set(
-        existingTransactions
-          .filter((t) => t.type === "expense")
-          .map((t) => dupKey(t.date, t.description, t.amount))
-      );
-
-      // Get category suggestions
-      const matches = await api.categoryRules.match(parsed.map((p) => p.description));
-      const seenInFile = new Set<string>();
-      const withCats: ParsedRow[] = parsed.map((p, i) => {
-        const key = dupKey(p.date, p.description, p.amount);
-        const isDup = existingKeys.has(key) || seenInFile.has(key);
-        seenInFile.add(key);
-        return {
-          ...p,
-          category: matches[i]?.category || "Outros",
-          selected: !isDup,
-          duplicate: isDup,
-        };
-      });
-      setRows(withCats);
+      await buildRows(matrix);
     } catch (err: any) {
       setError(err.message || "Erro ao processar o ficheiro.");
     }
   };
+
 
   const handleImport = async () => {
     // Hard guard: never import duplicates even if user manually re-checked
