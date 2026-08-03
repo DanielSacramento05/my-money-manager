@@ -208,35 +208,46 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
     setError(null);
     try {
       const isExcel = /\.(xls|xlsx|xlsm)$/i.test(file.name);
-      let matrix: string[][];
+      let matrix: unknown[][] | null = null;
 
-      if (isExcel) {
-        const XLSX = await import("xlsx");
+      const parseAsText = async () => {
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array", cellDates: true, raw: false });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json<any[]>(sheet, { header: 1, blankrows: false, raw: false, defval: "" });
-        matrix = json.map((r) => (r || []).map((c) => (c instanceof Date ? c.toISOString().slice(0, 10) : String(c ?? ""))));
-      } else {
-        const text = await file.text();
-        let content = text;
-        if (text.includes("\uFFFD")) {
-          const buf = await file.arrayBuffer();
-          content = new TextDecoder("iso-8859-1").decode(buf);
-        }
+        let content = new TextDecoder("utf-8").decode(buf);
+        if (content.includes("\uFFFD")) content = new TextDecoder("iso-8859-1").decode(buf);
         const lines = content.split(/\r?\n/).filter((l) => l.trim());
-        if (lines.length < 2) {
-          setError("Ficheiro vazio ou sem dados.");
-          return;
-        }
+        if (lines.length < 2) return null;
         let hIdx = 0;
-        for (let i = 0; i < Math.min(lines.length, 20); i++) {
+        for (let i = 0; i < Math.min(lines.length, 30); i++) {
           const lower = lines[i].toLowerCase();
           if (lower.includes("data") && (lower.includes("descri") || lower.includes("montante"))) { hIdx = i; break; }
         }
         const delim = detectDelim(lines[hIdx]);
-        matrix = lines.map((l) => splitCSVLine(l, delim));
+        return lines.map((l) => splitCSVLine(l, delim)) as unknown[][];
+      };
+
+      if (isExcel) {
+        try {
+          const XLSX = await import("xlsx");
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array", cellDates: true });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, blankrows: false, raw: true, defval: "" });
+          matrix = json as unknown[][];
+          const flat = matrix.map((r) => (r || []).map((c) => String(c ?? "")).join(" ")).join(" ").toLowerCase();
+          if (!flat.includes("descri") && !flat.includes("montante")) matrix = null;
+        } catch {
+          matrix = null;
+        }
+        if (!matrix) matrix = await parseAsText();
+      } else {
+        matrix = await parseAsText();
       }
+
+      if (!matrix) {
+        setError("Ficheiro vazio ou sem dados.");
+        return;
+      }
+
 
       await buildRows(matrix);
     } catch (err: any) {
