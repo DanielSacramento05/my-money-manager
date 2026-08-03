@@ -41,12 +41,16 @@ function parseAmount(raw: string): number {
 // Parse PT date "DD-MM-YYYY" or "DD/MM/YYYY" → "YYYY-MM-DD"
 function parseDate(raw: string): string {
   if (!raw) return new Date().toISOString().split("T")[0];
-  const m = raw.trim().match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  // ISO?
-  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.substring(0, 10);
+  const t = raw.trim();
+  const m = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) {
+    const y = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${y}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.substring(0, 10);
   return new Date().toISOString().split("T")[0];
 }
+
 
 function splitCSVLine(line: string, delim: string): string[] {
   const out: string[] = [];
