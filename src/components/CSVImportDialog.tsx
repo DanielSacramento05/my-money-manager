@@ -250,7 +250,7 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
       </Button>
       <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Importar Extrato Bancário (CSV)</DialogTitle>
+          <DialogTitle>Importar Extrato Bancário (CSV / Excel)</DialogTitle>
         </DialogHeader>
 
         {rows.length === 0 ? (
