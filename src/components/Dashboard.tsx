@@ -100,6 +100,7 @@ export default function Dashboard({
   monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
   const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
+  const [evolutionMode, setEvolutionMode] = useState<"bars" | "lines">("bars");
 
   const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
   const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
