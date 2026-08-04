@@ -473,7 +473,7 @@ export default function Dashboard({
               ) : (
                 <>
                   <Bar dataKey="balanco" name="Balanço" barSize={10} radius={[3, 3, 0, 0]}>
-                    {evolutionData.map((d, i) => (
+                    {monthlyEvolution.map((d, i) => (
                       <Cell key={i} fill={d.balanco >= 0 ? "hsl(var(--success))" : "hsl(var(--destructive))"} />
                     ))}
                   </Bar>
