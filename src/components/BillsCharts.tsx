@@ -58,6 +58,7 @@ interface ChartData {
 interface Props { bills: Bill[] }
 
 export function useBillsChartData(bills: Bill[]): ChartData | null {
+  const { monthsBack } = usePeriodFilter();
   const activeCats = [...new Set(bills.map((b) => b.category))];
   const today = new Date();
   const now = new Date(today.getFullYear(), today.getMonth() - 1, 1);
