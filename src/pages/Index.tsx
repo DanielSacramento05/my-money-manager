@@ -33,7 +33,7 @@ export default function Index() {
   return (
     <PeriodFilterProvider>
       <div className="min-h-screen flex flex-col md:flex-row">
-        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0 sticky top-0 z-40 md:h-screen md:overflow-y-auto">ial
+        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0 sticky top-0 z-40 md:h-screen md:overflow-y-auto">
           <div className="p-5">
             <h2 className="text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
           </div>
