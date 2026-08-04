@@ -419,13 +419,29 @@ export default function Dashboard({
       {/* Linha 1: Rendimentos vs Despesas (full-width) */}
       <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
         <CardContent className="p-3">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-2 gap-2">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Rendimentos vs Despesas
             </h3>
-            <span className="text-[10px] text-muted-foreground">
-              Últimos {monthsBack} {monthsBack === 1 ? "mês" : "meses"}
-            </span>
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-md border border-border/60 overflow-hidden">
+                <button
+                  onClick={() => setEvolutionMode("bars")}
+                  className={`px-2 py-0.5 text-[10px] transition-colors ${evolutionMode === "bars" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                >
+                  Barras
+                </button>
+                <button
+                  onClick={() => setEvolutionMode("lines")}
+                  className={`px-2 py-0.5 text-[10px] transition-colors ${evolutionMode === "lines" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                >
+                  Linhas
+                </button>
+              </div>
+              <span className="text-[10px] text-muted-foreground">
+                Últimos {monthsBack} {monthsBack === 1 ? "mês" : "meses"}
+              </span>
+            </div>
           </div>
           <ChartContainer
             config={{
@@ -446,12 +462,25 @@ export default function Dashboard({
                 </span>
               )} />} />
               <Legend iconSize={8} wrapperStyle={{ fontSize: "10px" }} />
-              <Bar dataKey="rendimentos" name="Rendimentos" fill="hsl(var(--success))" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="despesas" name="Despesas" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
-              <Line type="monotone" dataKey="balanco" name="Balanço" stroke="hsl(var(--foreground))" strokeWidth={2}
-                dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }} />
+              {evolutionMode === "bars" ? (
+                <>
+                  <Bar dataKey="rendimentos" name="Rendimentos" fill="hsl(var(--success))" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="despesas" name="Despesas" fill="hsl(var(--destructive))" radius={[3, 3, 0, 0]} />
+                  <Line type="monotone" dataKey="balanco" name="Balanço" stroke="hsl(var(--foreground))" strokeWidth={2}
+                    dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--foreground))", strokeWidth: 2 }} />
+                </>
+              ) : (
+                <>
+                  <Bar dataKey="balanco" name="Balanço" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
+                  <Line type="monotone" dataKey="rendimentos" name="Rendimentos" stroke="hsl(var(--success))" strokeWidth={2}
+                    dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--success))", strokeWidth: 2 }} />
+                  <Line type="monotone" dataKey="despesas" name="Despesas" stroke="hsl(var(--destructive))" strokeWidth={2}
+                    dot={{ r: 3, fill: "hsl(var(--background))", stroke: "hsl(var(--destructive))", strokeWidth: 2 }} />
+                </>
+              )}
             </ComposedChart>
           </ChartContainer>
+
         </CardContent>
       </Card>
 
