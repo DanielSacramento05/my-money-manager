@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 import type { Bill } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -58,6 +59,7 @@ interface ChartData {
 interface Props { bills: Bill[] }
 
 export function useBillsChartData(bills: Bill[]): ChartData | null {
+  const { monthsBack } = usePeriodFilter();
   const activeCats = [...new Set(bills.map((b) => b.category))];
   const today = new Date();
   const now = new Date(today.getFullYear(), today.getMonth() - 1, 1);
@@ -102,17 +104,17 @@ export function useBillsChartData(bills: Bill[]): ChartData | null {
     return { monthMap: map, weeklyMonthly: weekly };
   }, [bills]);
 
-  // Generate last 12 months ending at current month (for heatmap) and last 6 (for charts)
+  // Months come from the selected period filter
   const heatmapMonths = useMemo(() => {
     const months: string[] = [];
-    for (let i = 11; i >= 0; i--) {
+    for (let i = monthsBack - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i);
       months.push(getMonthKey(d));
     }
     return months;
-  }, [now]);
+  }, [now.getFullYear(), now.getMonth(), monthsBack]);
 
-  const sortedMonths = useMemo(() => heatmapMonths.slice(-6), [heatmapMonths]);
+  const sortedMonths = useMemo(() => heatmapMonths.slice(-Math.min(monthsBack, 12)), [heatmapMonths, monthsBack]);
 
   // Stacked bar data with total for line overlay
   const stackedData = useMemo(() => sortedMonths.map((month) => {
