@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 import type { Bill } from "@/types/finance";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
