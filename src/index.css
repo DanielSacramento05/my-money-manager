@@ -62,3 +62,9 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}

@@ -251,7 +251,8 @@ export default function Dashboard({
       </div>
 
       {/* Hero cards: Saúde financeira (compactos) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div id="sec-resumo" className="scroll-mt-28 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
         <HeroCard
           icon={Wallet}
           label="Saldo do período"
@@ -284,7 +285,8 @@ export default function Dashboard({
       </div>
 
       {/* Este Mês (dados em tempo real do mês atual) */}
-      <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+      <Card id="sec-mes" className="scroll-mt-28 border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+
         <CardContent className="p-3">
           <div className="flex items-center justify-between mb-3">
             <div>
@@ -299,7 +301,7 @@ export default function Dashboard({
               <div className="h-full bg-primary transition-all" style={{ width: `${monthProgress * 100}%` }} />
             </div>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="p-3 rounded-lg bg-success/10 border border-success/20">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Rendimentos</p>
               <p className="text-lg font-display font-bold text-success mt-1">{fmt(currentIncome)}</p>
@@ -331,7 +333,7 @@ export default function Dashboard({
       </Card>
 
       {/* Este Mês · Gráficos: categoria + ritmo diário */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div id="sec-mes-graficos" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
@@ -418,7 +420,8 @@ export default function Dashboard({
 
 
       {/* Linha 1: Rendimentos vs Despesas (full-width) */}
-      <Card className="border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+      <Card id="sec-evolucao" className="scroll-mt-28 border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
+
         <CardContent className="p-3">
           <div className="flex items-center justify-between mb-2 gap-2">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
@@ -490,7 +493,7 @@ export default function Dashboard({
       </Card>
 
       {/* Linha 2: Custo fixo (3/4) + Top 5 despesas (1/4) */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+      <div id="sec-fixos" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-4 gap-3">
         <Card className="lg:col-span-3 border-border/40 bg-card/60 backdrop-blur-xl shadow-md">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
