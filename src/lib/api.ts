@@ -37,11 +37,23 @@ export const api = {
   },
   categoryRules: {
     list: () => request<any[]>("/category-rules"),
-    upsert: (data: { pattern: string; category: string; isManual?: boolean }) =>
-      request<any>("/category-rules", { method: "POST", body: JSON.stringify(data) }),
+    upsert: (data: {
+      pattern: string;
+      category: string;
+      isManual?: boolean;
+      targetType?: "expense" | "bill" | "salary" | "extra" | "ignore";
+      targetId?: string | null;
+    }) => request<any>("/category-rules", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/category-rules/${id}`, { method: "DELETE" }),
     match: (descriptions: string[]) =>
-      request<{ description: string; category: string | null }[]>("/category-rules/match", {
+      request<
+        {
+          description: string;
+          category: string | null;
+          targetType?: "expense" | "bill" | "salary" | "extra" | "ignore" | null;
+          targetId?: string | null;
+        }[]
+      >("/category-rules/match", {
         method: "POST",
         body: JSON.stringify({ descriptions }),
       }),

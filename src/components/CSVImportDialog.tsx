@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,18 +6,32 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EXPENSE_CATEGORIES, type Transaction } from "@/types/finance";
+import { EXPENSE_CATEGORIES, PEOPLE, type Transaction, type Bill, type Salary, type ExtraIncome } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
+type Dest = "expense" | "bill" | "salary" | "extra" | "ignore";
+
+const DEST_LABELS: Record<Dest, string> = {
+  expense: "Despesa",
+  bill: "Conta Fixa",
+  salary: "Ordenado",
+  extra: "Extra",
+  ignore: "Ignorar",
+};
+
 interface ParsedRow {
   date: string;
   description: string;
-  amount: number;
+  amount: number; // absolute value
+  isCredit: boolean; // true when the bank movement is positive
+  dest: Dest;
   category: string;
+  billId: string;
+  person: string;
   selected: boolean;
   duplicate: boolean;
 }
@@ -25,6 +39,12 @@ interface ParsedRow {
 interface Props {
   onImport: (txs: { description: string; amount: number; category: string; date: string; type: "expense" }[]) => Promise<void>;
   existingTransactions: Transaction[];
+  bills?: Bill[];
+  salaries?: Salary[];
+  extras?: ExtraIncome[];
+  onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
+  onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
+  onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
 }
 
 function dupKey(date: string, description: string, amount: number) {
@@ -81,8 +101,6 @@ function parseDate(raw: unknown): string {
   return isNaN(d.getTime()) ? today() : d.toISOString().split("T")[0];
 }
 
-
-
 function splitCSVLine(line: string, delim: string): string[] {
   const out: string[] = [];
   let cur = "";
@@ -110,17 +128,55 @@ function findCol(headers: string[], keywords: string[]): number {
   });
 }
 
-export default function CSVImportDialog({ onImport, existingTransactions }: Props) {
+export default function CSVImportDialog({
+  onImport,
+  existingTransactions,
+  bills = [],
+  salaries = [],
+  extras = [],
+  onAddBillPayment,
+  onAddSalary,
+  onAddExtra,
+}: Props) {
   const { byType } = useCategories();
-  const expenseCats = (() => {
+  const expenseCats = useMemo(() => {
     const dyn = byType("expense");
     return dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
-  })();
+  }, [byType]);
+  const incomeCats = useMemo(() => {
+    const dyn = byType("income");
+    return dyn.length > 0 ? dyn : ["Outros"];
+  }, [byType]);
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const canBills = !!onAddBillPayment && bills.length > 0;
+  const canSalary = !!onAddSalary;
+  const canExtra = !!onAddExtra;
+
+  const isDuplicate = (r: Omit<ParsedRow, "selected" | "duplicate">, seen: Set<string>) => {
+    const key = `${r.dest}|${dupKey(r.date, r.description, r.amount)}`;
+    if (seen.has(key)) return true;
+    if (r.dest === "expense") {
+      return existingTransactions.some(
+        (t) => t.type === "expense" && dupKey(t.date, t.description, t.amount) === dupKey(r.date, r.description, r.amount)
+      );
+    }
+    if (r.dest === "salary") {
+      return salaries.some((s) => s.date === r.date && Math.abs((s.netAmount ?? s.amount) - r.amount) < 0.01);
+    }
+    if (r.dest === "extra") {
+      return extras.some((e) => e.date === r.date && Math.abs(e.amount - r.amount) < 0.01);
+    }
+    if (r.dest === "bill") {
+      const bill = bills.find((b) => b.id === r.billId);
+      return !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
+    }
+    return false;
+  };
 
   const buildRows = async (matrix: unknown[][]) => {
     const nonEmpty = matrix.filter((r) => (r || []).some((c) => String(c ?? "").trim()));
@@ -160,46 +216,60 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
       return;
     }
 
-    const parsed: { date: string; description: string; amount: number }[] = [];
+    const parsed: { date: string; description: string; amount: number; isCredit: boolean }[] = [];
     for (let i = headerIdx + 1; i < nonEmpty.length; i++) {
       const cols = nonEmpty[i];
       const amount = parseAmount(cols[amtCol]);
-      if (isNaN(amount) || amount >= 0) continue; // only expenses (negative)
+      if (isNaN(amount) || amount === 0) continue;
       const description = String(cols[descCol] ?? "").trim();
       if (!description) continue;
       parsed.push({
         date: parseDate(cols[dateCol]),
         description,
         amount: Math.abs(amount),
+        isCredit: amount > 0,
       });
     }
 
-
     if (parsed.length === 0) {
-      setError("Nenhuma despesa encontrada no extrato (apenas montantes negativos são considerados despesas).");
+      setError("Nenhum movimento encontrado no extrato.");
       return;
     }
 
-    const existingKeys = new Set(
-      existingTransactions
-        .filter((t) => t.type === "expense")
-        .map((t) => dupKey(t.date, t.description, t.amount))
-    );
-
     const matches = await api.categoryRules.match(parsed.map((p) => p.description));
-    const seenInFile = new Set<string>();
-    const withCats: ParsedRow[] = parsed.map((p, i) => {
-      const key = dupKey(p.date, p.description, p.amount);
-      const isDup = existingKeys.has(key) || seenInFile.has(key);
-      seenInFile.add(key);
-      return {
+    const seen = new Set<string>();
+    const built: ParsedRow[] = parsed.map((p, i) => {
+      const m = matches[i];
+      let dest: Dest = p.isCredit ? "extra" : "expense";
+      let billId = "";
+      let person: string = PEOPLE[0];
+      if (m?.targetType) {
+        const t = m.targetType as Dest;
+        if (t === "bill" && canBills && bills.some((b) => b.id === m.targetId)) {
+          dest = "bill";
+          billId = m.targetId!;
+        } else if (t === "salary" && canSalary) {
+          dest = "salary";
+          if (m.targetId) person = m.targetId;
+        } else if (t === "extra" || t === "expense" || t === "ignore") {
+          dest = t;
+        }
+      }
+      if (dest === "extra" && !canExtra) dest = "ignore";
+      if (dest === "expense" && p.isCredit && !m?.targetType) dest = "extra";
+
+      const base = {
         ...p,
-        category: matches[i]?.category || "Outros",
-        selected: !isDup,
-        duplicate: isDup,
+        dest,
+        category: m?.category || (dest === "extra" ? incomeCats[0] : "Outros"),
+        billId,
+        person,
       };
+      const dup = isDuplicate(base, seen);
+      seen.add(`${dest}|${dupKey(p.date, p.description, p.amount)}`);
+      return { ...base, selected: !dup && dest !== "ignore", duplicate: dup };
     });
-    setRows(withCats);
+    setRows(built);
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -248,38 +318,68 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
         return;
       }
 
-
       await buildRows(matrix);
     } catch (err: any) {
       setError(err.message || "Erro ao processar o ficheiro.");
     }
   };
 
-
   const handleImport = async () => {
-    // Hard guard: never import duplicates even if user manually re-checked
-    const selected = rows.filter((r) => r.selected && !r.duplicate);
+    const selected = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore");
     if (selected.length === 0) return;
     setImporting(true);
     try {
-      // Save category rules (auto-learned) for each unique description→category pair
+      // Learn destination + category per unique description
       const seen = new Set<string>();
       for (const r of selected) {
         const key = r.description.trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
         try {
-          await api.categoryRules.upsert({ pattern: key, category: r.category, isManual: false });
+          await api.categoryRules.upsert({
+            pattern: key,
+            category: r.dest === "bill" ? "Contas Fixas" : r.dest === "salary" ? "Ordenado" : r.category,
+            isManual: false,
+            targetType: r.dest,
+            targetId: r.dest === "bill" ? r.billId : r.dest === "salary" ? r.person : null,
+          });
         } catch {}
       }
-      await onImport(selected.map((r) => ({
-        description: r.description,
-        amount: r.amount,
-        category: r.category,
-        date: r.date,
-        type: "expense" as const,
-      })));
-      toast({ title: "Extrato importado", description: `${selected.length} despesas adicionadas.` });
+
+      const expenses = selected.filter((r) => r.dest === "expense");
+      if (expenses.length > 0) {
+        await onImport(expenses.map((r) => ({
+          description: r.description,
+          amount: r.amount,
+          category: r.category,
+          date: r.date,
+          type: "expense" as const,
+        })));
+      }
+
+      for (const r of selected.filter((r) => r.dest === "bill")) {
+        if (!onAddBillPayment || !r.billId) continue;
+        await onAddBillPayment(r.billId, { month: r.date.slice(0, 7), amount: r.amount, paid: true });
+      }
+      for (const r of selected.filter((r) => r.dest === "salary")) {
+        if (!onAddSalary) continue;
+        await onAddSalary({ source: r.description, amount: r.amount, netAmount: r.amount, person: r.person, date: r.date });
+      }
+      for (const r of selected.filter((r) => r.dest === "extra")) {
+        if (!onAddExtra) continue;
+        await onAddExtra({ description: r.description, amount: r.amount, category: r.category, date: r.date });
+      }
+
+      const counts = {
+        expense: expenses.length,
+        bill: selected.filter((r) => r.dest === "bill").length,
+        salary: selected.filter((r) => r.dest === "salary").length,
+        extra: selected.filter((r) => r.dest === "extra").length,
+      };
+      toast({
+        title: "Extrato importado",
+        description: `${counts.expense} despesas, ${counts.bill} contas fixas, ${counts.salary} ordenados, ${counts.extra} extras.`,
+      });
       setOpen(false);
       setRows([]);
     } catch (err: any) {
@@ -290,19 +390,35 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
   };
 
   const updateRow = (idx: number, patch: Partial<ParsedRow>) => {
-    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+    setRows((prev) => prev.map((r, i) => {
+      if (i !== idx) return r;
+      const next = { ...r, ...patch };
+      if (patch.dest) {
+        if (patch.dest === "bill" && !next.billId) next.billId = bills[0]?.id || "";
+        if (patch.dest === "extra" && !incomeCats.includes(next.category)) next.category = incomeCats[0];
+        if (patch.dest === "expense" && !expenseCats.includes(next.category)) next.category = "Outros";
+        const dup = isDuplicate(next, new Set());
+        next.duplicate = dup;
+        next.selected = !dup && patch.dest !== "ignore";
+      }
+      return next;
+    }));
   };
 
-  const selectable = rows.filter((r) => !r.duplicate);
+  const importable = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore");
+  const selectable = rows.filter((r) => !r.duplicate && r.dest !== "ignore");
   const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
-  const toggleAll = () => setRows((prev) => prev.map((r) => (r.duplicate ? r : { ...r, selected: !allSelected })));
+  const toggleAll = () =>
+    setRows((prev) => prev.map((r) => (r.duplicate || r.dest === "ignore" ? r : { ...r, selected: !allSelected })));
+
+  const destOptions: Dest[] = ["expense", "bill", "salary", "extra", "ignore"];
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
       <Button variant="outline" onClick={() => setOpen(true)}>
         <Upload className="h-4 w-4 mr-2" />Importar Extrato
       </Button>
-      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-6xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Importar Extrato Bancário (CSV / Excel)</DialogTitle>
         </DialogHeader>
@@ -311,7 +427,8 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
           <div className="flex flex-col items-center justify-center gap-4 py-12 border-2 border-dashed rounded-lg">
             <FileText className="h-12 w-12 text-muted-foreground" />
             <p className="text-sm text-muted-foreground text-center max-w-md">
-              Seleciona o ficheiro CSV, XLS ou XLSX do teu banco. Apenas movimentos com montante negativo serão importados como despesas.
+              Seleciona o ficheiro CSV, XLS ou XLSX do teu banco. Cada movimento pode ser enviado para despesas,
+              contas fixas, ordenados ou rendimentos extra — e o destino fica memorizado para a próxima importação.
             </p>
             <input ref={fileRef} type="file" accept=".csv,.xls,.xlsx,.xlsm,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleFile} className="hidden" />
 
@@ -330,17 +447,17 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
             <div className="flex items-center justify-between text-sm flex-wrap gap-2">
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-muted-foreground">
-                  {rows.filter((r) => r.selected && !r.duplicate).length} de {rows.length} selecionadas
+                  {importable.length} de {rows.length} selecionados
                 </span>
                 {rows.some((r) => r.duplicate) && (
                   <Badge variant="secondary" className="gap-1">
                     <AlertTriangle className="h-3 w-3" />
-                    {rows.filter((r) => r.duplicate).length} duplicadas (ignoradas)
+                    {rows.filter((r) => r.duplicate).length} duplicados (ignorados)
                   </Badge>
                 )}
               </div>
               <button onClick={toggleAll} className="text-primary hover:underline">
-                {allSelected ? "Desmarcar todas" : "Selecionar todas (sem duplicadas)"}
+                {allSelected ? "Desmarcar todos" : "Selecionar todos (sem duplicados)"}
               </button>
             </div>
             <ScrollArea className="h-[55vh] border rounded-lg">
@@ -351,16 +468,17 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
                     <th className="p-2 text-left">Data</th>
                     <th className="p-2 text-left">Descrição</th>
                     <th className="p-2 text-right">Valor</th>
-                    <th className="p-2 text-left">Categoria</th>
+                    <th className="p-2 text-left">Destino</th>
+                    <th className="p-2 text-left">Detalhe</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r, i) => (
-                    <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""}`}>
+                    <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""} ${r.dest === "ignore" ? "opacity-50" : ""}`}>
                       <td className="p-2">
                         <Checkbox
-                          checked={r.selected && !r.duplicate}
-                          disabled={r.duplicate}
+                          checked={r.selected && !r.duplicate && r.dest !== "ignore"}
+                          disabled={r.duplicate || r.dest === "ignore"}
                           onCheckedChange={(v) => updateRow(i, { selected: !!v })}
                         />
                       </td>
@@ -370,19 +488,57 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
                           <span className="truncate">{r.description}</span>
                           {r.duplicate && (
                             <Badge variant="outline" className="text-[10px] px-1 py-0 border-destructive/40 text-destructive shrink-0">
-                              Duplicada
+                              Duplicado
                             </Badge>
                           )}
                         </div>
                       </td>
-                      <td className="p-2 text-right font-medium text-destructive">-{fmt(r.amount)}</td>
+                      <td className={`p-2 text-right font-medium ${r.isCredit ? "text-primary" : "text-destructive"}`}>
+                        {r.isCredit ? "+" : "-"}{fmt(r.amount)}
+                      </td>
                       <td className="p-2">
-                        <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
-                          <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
+                        <Select value={r.dest} onValueChange={(v) => updateRow(i, { dest: v as Dest })} disabled={r.duplicate}>
+                          <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {expenseCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            {destOptions
+                              .filter((d) => (d === "bill" ? canBills : d === "salary" ? canSalary : d === "extra" ? canExtra : true))
+                              .map((d) => <SelectItem key={d} value={d}>{DEST_LABELS[d]}</SelectItem>)}
                           </SelectContent>
                         </Select>
+                      </td>
+                      <td className="p-2">
+                        {r.dest === "expense" && (
+                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {expenseCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {r.dest === "extra" && (
+                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {incomeCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {r.dest === "bill" && (
+                          <Select value={r.billId} onValueChange={(v) => updateRow(i, { billId: v })} disabled={r.duplicate}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue placeholder="Conta" /></SelectTrigger>
+                            <SelectContent>
+                              {bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {r.dest === "salary" && (
+                          <Select value={r.person} onValueChange={(v) => updateRow(i, { person: v })} disabled={r.duplicate}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {PEOPLE.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -391,8 +547,8 @@ export default function CSVImportDialog({ onImport, existingTransactions }: Prop
             </ScrollArea>
             <DialogFooter>
               <Button variant="outline" onClick={() => { setRows([]); setError(null); }}>Voltar</Button>
-              <Button onClick={handleImport} disabled={importing || rows.filter((r) => r.selected && !r.duplicate).length === 0}>
-                {importing ? "A importar..." : `Importar ${rows.filter((r) => r.selected && !r.duplicate).length} despesas`}
+              <Button onClick={handleImport} disabled={importing || importable.length === 0}>
+                {importing ? "A importar..." : `Importar ${importable.length} movimentos`}
               </Button>
             </DialogFooter>
           </>

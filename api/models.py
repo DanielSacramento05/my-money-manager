@@ -80,6 +80,10 @@ class CategoryRule(db.Model):
     pattern = db.Column(db.String(255), nullable=False, unique=True)
     category = db.Column(db.String(100), nullable=False)
     is_manual = db.Column(db.Boolean, default=False)
+    # expense | bill | salary | extra | ignore
+    target_type = db.Column(db.String(20), nullable=False, default="expense")
+    # bill id (target_type=bill) or person name (target_type=salary)
+    target_id = db.Column(db.String(100), nullable=True)
 
     def to_dict(self):
         return {
@@ -87,6 +91,8 @@ class CategoryRule(db.Model):
             "pattern": self.pattern,
             "category": self.category,
             "isManual": self.is_manual,
+            "targetType": self.target_type or "expense",
+            "targetId": self.target_id,
         }
 
 
