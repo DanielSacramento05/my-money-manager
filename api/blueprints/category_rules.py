@@ -3,6 +3,8 @@ from models import db, CategoryRule
 
 bp = Blueprint("category_rules", __name__, url_prefix="/api/category-rules")
 
+VALID_TARGETS = {"expense", "bill", "salary", "extra", "ignore"}
+
 
 def _normalize(s: str) -> str:
     return (s or "").strip().lower()
@@ -19,6 +21,10 @@ def upsert():
     pattern = _normalize(data["pattern"])
     category = data["category"]
     is_manual = bool(data.get("isManual", False))
+    target_type = data.get("targetType") or "expense"
+    if target_type not in VALID_TARGETS:
+        target_type = "expense"
+    target_id = data.get("targetId")
     if not pattern:
         return jsonify({"error": "empty pattern"}), 400
     existing = CategoryRule.query.filter_by(pattern=pattern).first()
@@ -26,11 +32,19 @@ def upsert():
         # Manual rules win; auto-learned can be upgraded
         if is_manual or not existing.is_manual:
             existing.category = category
+            existing.target_type = target_type
+            existing.target_id = target_id
             if is_manual:
                 existing.is_manual = True
         db.session.commit()
         return jsonify(existing.to_dict())
-    rule = CategoryRule(pattern=pattern, category=category, is_manual=is_manual)
+    rule = CategoryRule(
+        pattern=pattern,
+        category=category,
+        is_manual=is_manual,
+        target_type=target_type,
+        target_id=target_id,
+    )
     db.session.add(rule)
     db.session.commit()
     return jsonify(rule.to_dict()), 201
@@ -46,7 +60,7 @@ def delete(rule_id):
 
 @bp.route("/match", methods=["POST"])
 def match():
-    """Given a list of descriptions, return suggested category for each."""
+    """Given a list of descriptions, return suggested category + destination."""
     data = request.get_json()
     descriptions = data.get("descriptions", [])
     rules = CategoryRule.query.all()
@@ -55,10 +69,15 @@ def match():
     out = []
     for desc in descriptions:
         norm = _normalize(desc)
-        match_cat = None
+        hit = None
         for r in rules:
             if r.pattern in norm:
-                match_cat = r.category
+                hit = r
                 break
-        out.append({"description": desc, "category": match_cat})
+        out.append({
+            "description": desc,
+            "category": hit.category if hit else None,
+            "targetType": (hit.target_type or "expense") if hit else None,
+            "targetId": hit.target_id if hit else None,
+        })
     return jsonify(out)
