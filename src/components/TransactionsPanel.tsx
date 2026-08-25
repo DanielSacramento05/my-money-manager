@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import type { Transaction } from "@/types/finance";
+import type { Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
 import { EXPENSE_CATEGORIES } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { Card, CardContent } from "@/components/ui/card";
