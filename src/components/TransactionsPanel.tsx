@@ -101,7 +101,16 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
           <p className="text-muted-foreground mt-1">Regista as tuas despesas variáveis</p>
         </div>
         <div className="flex gap-2">
-          <CSVImportDialog onImport={onAddBulk} existingTransactions={transactions} />
+          <CSVImportDialog
+            onImport={onAddBulk}
+            existingTransactions={transactions}
+            bills={bills}
+            salaries={salaries}
+            extras={extras}
+            onAddBillPayment={onAddBillPayment}
+            onAddSalary={onAddSalary}
+            onAddExtra={onAddExtra}
+          />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button><Plus className="h-4 w-4 mr-2" />Adicionar</Button>
