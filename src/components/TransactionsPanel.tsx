@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import type { Transaction } from "@/types/finance";
+import type { Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
 import { EXPENSE_CATEGORIES } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { Card, CardContent } from "@/components/ui/card";
@@ -33,9 +33,15 @@ interface Props {
   onAdd: (tx: Omit<Transaction, "id">) => void;
   onAddBulk: (txs: Omit<Transaction, "id">[]) => Promise<void>;
   onRemove: (id: string) => void;
+  bills?: Bill[];
+  salaries?: Salary[];
+  extras?: ExtraIncome[];
+  onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
+  onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
+  onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
 }
 
-export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove }: Props) {
+export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove, bills, salaries, extras, onAddBillPayment, onAddSalary, onAddExtra }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
@@ -95,7 +101,16 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
           <p className="text-muted-foreground mt-1">Regista as tuas despesas variáveis</p>
         </div>
         <div className="flex gap-2">
-          <CSVImportDialog onImport={onAddBulk} existingTransactions={transactions} />
+          <CSVImportDialog
+            onImport={onAddBulk}
+            existingTransactions={transactions}
+            bills={bills}
+            salaries={salaries}
+            extras={extras}
+            onAddBillPayment={onAddBillPayment}
+            onAddSalary={onAddSalary}
+            onAddExtra={onAddExtra}
+          />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button><Plus className="h-4 w-4 mr-2" />Adicionar</Button>
