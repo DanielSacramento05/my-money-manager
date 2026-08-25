@@ -143,7 +143,18 @@ export default function Index() {
             />
           )}
           {activeTab === "transactions" && (
-            <TransactionsPanel transactions={data.transactions} onAdd={data.addTransaction} onAddBulk={data.addTransactionsBulk} onRemove={data.removeTransaction} />
+            <TransactionsPanel
+              transactions={data.transactions}
+              onAdd={data.addTransaction}
+              onAddBulk={data.addTransactionsBulk}
+              onRemove={data.removeTransaction}
+              bills={data.bills}
+              salaries={data.salaries}
+              extras={data.extras}
+              onAddBillPayment={data.addBillPayment}
+              onAddSalary={data.addSalary}
+              onAddExtra={data.addExtra}
+            />
           )}
           {activeTab === "income" && (
             <IncomePanel
