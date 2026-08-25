@@ -33,9 +33,15 @@ interface Props {
   onAdd: (tx: Omit<Transaction, "id">) => void;
   onAddBulk: (txs: Omit<Transaction, "id">[]) => Promise<void>;
   onRemove: (id: string) => void;
+  bills?: Bill[];
+  salaries?: Salary[];
+  extras?: ExtraIncome[];
+  onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
+  onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
+  onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
 }
 
-export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove }: Props) {
+export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove, bills, salaries, extras, onAddBillPayment, onAddSalary, onAddExtra }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
