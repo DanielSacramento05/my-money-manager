@@ -51,6 +51,16 @@ function dupKey(date: string, description: string, amount: number) {
   return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
+function targetKey(r: Pick<ParsedRow, "dest" | "billId" | "person">) {
+  if (r.dest === "bill") return r.billId || "sem-conta";
+  if (r.dest === "salary") return r.person || "sem-pessoa";
+  return "geral";
+}
+
+function duplicateKey(r: Pick<ParsedRow, "date" | "description" | "amount" | "dest" | "billId" | "person">) {
+  return `${r.dest}|${targetKey(r)}|${dupKey(r.date, r.description, r.amount)}`;
+}
+
 // Parse amount from string/number: handles "-1.234,56", "1,234.56", "1234.56", "1.234,56 D", "123,45-"
 function parseAmount(raw: unknown): number {
   if (typeof raw === "number") return raw;
@@ -158,7 +168,7 @@ export default function CSVImportDialog({
   const canExtra = !!onAddExtra;
 
   const isDuplicate = (r: Omit<ParsedRow, "selected" | "duplicate">, seen: Set<string>) => {
-    const key = `${r.dest}|${dupKey(r.date, r.description, r.amount)}`;
+    const key = duplicateKey(r);
     if (seen.has(key)) return true;
     if (r.dest === "expense") {
       return existingTransactions.some(
@@ -266,7 +276,7 @@ export default function CSVImportDialog({
         person,
       };
       const dup = isDuplicate(base, seen);
-      seen.add(`${dest}|${dupKey(p.date, p.description, p.amount)}`);
+      seen.add(duplicateKey(base));
       return { ...base, selected: !dup && dest !== "ignore", duplicate: dup };
     });
     setRows(built);
@@ -393,20 +403,22 @@ export default function CSVImportDialog({
     setRows((prev) => prev.map((r, i) => {
       if (i !== idx) return r;
       const next = { ...r, ...patch };
-      if (patch.dest) {
+      const detailChanged = "dest" in patch || "billId" in patch || "person" in patch || "category" in patch;
+      if (detailChanged) {
         if (patch.dest === "bill" && !next.billId) next.billId = bills[0]?.id || "";
         if (patch.dest === "extra" && !incomeCats.includes(next.category)) next.category = incomeCats[0];
         if (patch.dest === "expense" && !expenseCats.includes(next.category)) next.category = "Outros";
         const dup = isDuplicate(next, new Set());
         next.duplicate = dup;
-        next.selected = !dup && patch.dest !== "ignore";
+        next.selected = !dup && next.dest !== "ignore";
       }
       return next;
     }));
   };
 
-  const importable = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore");
-  const selectable = rows.filter((r) => !r.duplicate && r.dest !== "ignore");
+  const hasRequiredDetail = (r: ParsedRow) => r.dest !== "bill" || Boolean(r.billId);
+  const importable = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
+  const selectable = rows.filter((r) => !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
   const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
   const toggleAll = () =>
     setRows((prev) => prev.map((r) => (r.duplicate || r.dest === "ignore" ? r : { ...r, selected: !allSelected })));
@@ -497,7 +509,7 @@ export default function CSVImportDialog({
                         {r.isCredit ? "+" : "-"}{fmt(r.amount)}
                       </td>
                       <td className="p-2">
-                        <Select value={r.dest} onValueChange={(v) => updateRow(i, { dest: v as Dest })} disabled={r.duplicate}>
+                        <Select value={r.dest} onValueChange={(v) => updateRow(i, { dest: v as Dest })}>
                           <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {destOptions
@@ -508,7 +520,7 @@ export default function CSVImportDialog({
                       </td>
                       <td className="p-2">
                         {r.dest === "expense" && (
-                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
+                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })}>
                             <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               {expenseCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -516,7 +528,7 @@ export default function CSVImportDialog({
                           </Select>
                         )}
                         {r.dest === "extra" && (
-                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })} disabled={r.duplicate}>
+                          <Select value={r.category} onValueChange={(v) => updateRow(i, { category: v })}>
                             <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               {incomeCats.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -524,7 +536,7 @@ export default function CSVImportDialog({
                           </Select>
                         )}
                         {r.dest === "bill" && (
-                          <Select value={r.billId} onValueChange={(v) => updateRow(i, { billId: v })} disabled={r.duplicate}>
+                          <Select value={r.billId} onValueChange={(v) => updateRow(i, { billId: v })}>
                             <SelectTrigger className="h-8 w-40"><SelectValue placeholder="Conta" /></SelectTrigger>
                             <SelectContent>
                               {bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
@@ -532,7 +544,7 @@ export default function CSVImportDialog({
                           </Select>
                         )}
                         {r.dest === "salary" && (
-                          <Select value={r.person} onValueChange={(v) => updateRow(i, { person: v })} disabled={r.duplicate}>
+                          <Select value={r.person} onValueChange={(v) => updateRow(i, { person: v })}>
                             <SelectTrigger className="h-8 w-40"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               {PEOPLE.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
