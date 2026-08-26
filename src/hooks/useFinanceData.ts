@@ -90,6 +90,10 @@ export function useFinanceData() {
     const created = await Promise.all(txs.map((t) => api.transactions.create(t)));
     setTransactions((prev) => [...created, ...prev]);
   }, []);
+  const updateTransaction = useCallback(async (id: string, tx: Partial<Omit<Transaction, "id">>) => {
+    const updated = await api.transactions.update(id, tx);
+    setTransactions((prev) => prev.map((t) => (t.id === id ? updated : t)));
+  }, []);
   const removeTransaction = useCallback(async (id: string) => {
     await api.transactions.remove(id);
     setTransactions((prev) => prev.filter((t) => t.id !== id));
@@ -159,7 +163,7 @@ export function useFinanceData() {
     subscriptions, addSubscription, removeSubscription, toggleSubscription,
     credits, addCredit, removeCredit, addCreditPayment, removeCreditPayment,
     savings, addSavings, removeSavings, updateSavingsBalance,
-    transactions, addTransaction, addTransactionsBulk, removeTransaction,
+    transactions, addTransaction, addTransactionsBulk, updateTransaction, removeTransaction,
     bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, removeTopup, updateBillBalance,
     salaries, addSalary, removeSalary,
     extras, addExtra, removeExtra,

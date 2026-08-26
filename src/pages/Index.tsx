@@ -147,6 +147,7 @@ export default function Index() {
               transactions={data.transactions}
               onAdd={data.addTransaction}
               onAddBulk={data.addTransactionsBulk}
+              onUpdate={data.updateTransaction}
               onRemove={data.removeTransaction}
               bills={data.bills}
               salaries={data.salaries}

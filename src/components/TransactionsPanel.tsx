@@ -32,6 +32,7 @@ interface Props {
   transactions: Transaction[];
   onAdd: (tx: Omit<Transaction, "id">) => void;
   onAddBulk: (txs: Omit<Transaction, "id">[]) => Promise<void>;
+  onUpdate: (id: string, tx: Partial<Omit<Transaction, "id">>) => Promise<void> | void;
   onRemove: (id: string) => void;
   bills?: Bill[];
   salaries?: Salary[];
@@ -41,7 +42,7 @@ interface Props {
   onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
 }
 
-export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRemove, bills, salaries, extras, onAddBillPayment, onAddSalary, onAddExtra }: Props) {
+export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUpdate, onRemove, bills, salaries, extras, onAddBillPayment, onAddSalary, onAddExtra }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
@@ -49,6 +50,8 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
   }, [byType]);
   const [open, setOpen] = useState(false);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(getCurrentMonth());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editCategory, setEditCategory] = useState<string>("");
   const [form, setForm] = useState({ description: "", amount: "", category: EXPENSE_CATEGORIES[0] as string, date: new Date().toISOString().split("T")[0] });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,6 +67,28 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
     } catch {}
     setForm({ description: "", amount: "", category: EXPENSE_CATEGORIES[0], date: new Date().toISOString().split("T")[0] });
     setOpen(false);
+  };
+
+  const startEditCategory = (tx: Transaction) => {
+    setEditingId(tx.id);
+    setEditCategory(tx.category);
+  };
+
+  const saveCategory = async (id: string) => {
+    const tx = expenses.find((t) => t.id === id);
+    if (!tx || tx.category === editCategory) {
+      setEditingId(null);
+      return;
+    }
+    await onUpdate(id, { category: editCategory });
+    try {
+      await api.categoryRules.upsert({
+        pattern: tx.description.trim().toLowerCase(),
+        category: editCategory,
+        isManual: true,
+      });
+    } catch {}
+    setEditingId(null);
   };
 
   const { inRange } = usePeriodFilter();
@@ -175,7 +200,35 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onRe
                             <div key={tx.id} className="px-3 py-2 flex items-center justify-between gap-2">
                               <div className="min-w-0 flex-1">
                                 <p className="text-sm font-medium truncate">{tx.description}</p>
-                                <p className="text-xs text-muted-foreground">{tx.category} · {fmtDate(tx.date)}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  {editingId === tx.id ? (
+                                    <Select
+                                      value={editCategory}
+                                      onValueChange={setEditCategory}
+                                      onOpenChange={(open) => {
+                                        if (!open) saveCategory(tx.id);
+                                      }}
+                                    >
+                                      <SelectTrigger className="h-6 text-xs py-0 w-[140px]">
+                                        <SelectValue placeholder="Categoria" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {expenseCats.map((cat) => (
+                                          <SelectItem key={cat} value={cat} className="text-xs">{cat}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  ) : (
+                                    <button
+                                      onClick={() => startEditCategory(tx)}
+                                      className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                                      title="Alterar categoria"
+                                    >
+                                      {tx.category}
+                                    </button>
+                                  )}
+                                  <span className="text-xs text-muted-foreground">· {fmtDate(tx.date)}</span>
+                                </div>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 <span className="text-sm font-semibold text-destructive">-{fmt(tx.amount)}</span>

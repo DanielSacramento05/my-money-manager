@@ -1,3 +1,5 @@
+import type { Transaction } from "@/types/finance";
+
 const API_BASE =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:5000/api`;
@@ -68,6 +70,7 @@ export const api = {
   transactions: {
     list: () => request<any[]>("/transactions"),
     create: (data: any) => request<any>("/transactions", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: string, data: Partial<Omit<Transaction, "id">>) => request<any>(`/transactions/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/transactions/${id}`, { method: "DELETE" }),
   },
   income: {

@@ -25,6 +25,22 @@ def create():
     return jsonify(item.to_dict()), 201
 
 
+@bp.route("/<item_id>", methods=["PATCH"])
+def update(item_id):
+    item = Transaction.query.get_or_404(item_id)
+    data = request.get_json() or {}
+    if "description" in data:
+        item.description = data["description"]
+    if "amount" in data:
+        item.amount = data["amount"]
+    if "category" in data:
+        item.category = data["category"]
+    if "date" in data:
+        item.date = data["date"]
+    db.session.commit()
+    return jsonify(item.to_dict())
+
+
 @bp.route("/<item_id>", methods=["DELETE"])
 def delete(item_id):
     item = Transaction.query.get_or_404(item_id)
