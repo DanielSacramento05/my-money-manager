@@ -69,6 +69,28 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
     setOpen(false);
   };
 
+  const startEditCategory = (tx: Transaction) => {
+    setEditingId(tx.id);
+    setEditCategory(tx.category);
+  };
+
+  const saveCategory = async (id: string) => {
+    const tx = expenses.find((t) => t.id === id);
+    if (!tx || tx.category === editCategory) {
+      setEditingId(null);
+      return;
+    }
+    await onUpdate(id, { category: editCategory });
+    try {
+      await api.categoryRules.upsert({
+        pattern: tx.description.trim().toLowerCase(),
+        category: editCategory,
+        isManual: true,
+      });
+    } catch {}
+    setEditingId(null);
+  };
+
   const { inRange } = usePeriodFilter();
   const expenses = useMemo(
     () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
