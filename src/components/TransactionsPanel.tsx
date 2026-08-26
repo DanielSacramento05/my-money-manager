@@ -200,7 +200,35 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                             <div key={tx.id} className="px-3 py-2 flex items-center justify-between gap-2">
                               <div className="min-w-0 flex-1">
                                 <p className="text-sm font-medium truncate">{tx.description}</p>
-                                <p className="text-xs text-muted-foreground">{tx.category} · {fmtDate(tx.date)}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  {editingId === tx.id ? (
+                                    <Select
+                                      value={editCategory}
+                                      onValueChange={setEditCategory}
+                                      onOpenChange={(open) => {
+                                        if (!open) saveCategory(tx.id);
+                                      }}
+                                    >
+                                      <SelectTrigger className="h-6 text-xs py-0 w-[140px]">
+                                        <SelectValue placeholder="Categoria" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {expenseCats.map((cat) => (
+                                          <SelectItem key={cat} value={cat} className="text-xs">{cat}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  ) : (
+                                    <button
+                                      onClick={() => startEditCategory(tx)}
+                                      className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                                      title="Alterar categoria"
+                                    >
+                                      {tx.category}
+                                    </button>
+                                  )}
+                                  <span className="text-xs text-muted-foreground">· {fmtDate(tx.date)}</span>
+                                </div>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
                                 <span className="text-sm font-semibold text-destructive">-{fmt(tx.amount)}</span>
