@@ -72,11 +72,25 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
   const startEditCategory = (tx: Transaction) => {
     setEditingId(tx.id);
     setEditCategory(tx.category);
+    setEditBillId("");
   };
 
   const saveCategory = async (id: string) => {
     const tx = expenses.find((t) => t.id === id);
-    if (!tx || tx.category === editCategory) {
+    if (!tx) {
+      setEditingId(null);
+      return;
+    }
+    // Converter despesa em pagamento de conta fixa
+    if (editCategory === "Contas Fixas") {
+      if (!editBillId || !onAddBillPayment) return; // aguarda escolha da conta
+      await onAddBillPayment(editBillId, { month: tx.date.slice(0, 7), amount: tx.amount, paid: true });
+      await onRemove(tx.id);
+      setEditingId(null);
+      setEditBillId("");
+      return;
+    }
+    if (tx.category === editCategory) {
       setEditingId(null);
       return;
     }
@@ -90,6 +104,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
     } catch {}
     setEditingId(null);
   };
+
 
   const { inRange } = usePeriodFilter();
   const expenses = useMemo(
