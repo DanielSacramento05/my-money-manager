@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import type { Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
+import type { Transaction, Bill, Salary, ExtraIncome, Credit } from "@/types/finance";
 import { EXPENSE_CATEGORIES } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,12 +37,14 @@ interface Props {
   bills?: Bill[];
   salaries?: Salary[];
   extras?: ExtraIncome[];
+  credits?: Credit[];
   onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
   onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
   onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
+  onAddCreditPayment?: (creditId: string, payment: { amount: number; date: string; note?: string }) => Promise<void> | void;
 }
 
-export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUpdate, onRemove, bills, salaries, extras, onAddBillPayment, onAddSalary, onAddExtra }: Props) {
+export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUpdate, onRemove, bills, salaries, extras, credits, onAddBillPayment, onAddSalary, onAddExtra, onAddCreditPayment }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
