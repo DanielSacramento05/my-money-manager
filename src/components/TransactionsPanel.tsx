@@ -95,6 +95,15 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
       setEditBillId("");
       return;
     }
+    // Converter despesa em pagamento de crédito
+    if (editCategory === "Créditos") {
+      if (!editCreditId || !onAddCreditPayment) return; // aguarda escolha do crédito
+      await onAddCreditPayment(editCreditId, { amount: tx.amount, date: tx.date, note: tx.description });
+      await onRemove(tx.id);
+      setEditingId(null);
+      setEditCreditId("");
+      return;
+    }
     if (tx.category === editCategory) {
       setEditingId(null);
       return;
