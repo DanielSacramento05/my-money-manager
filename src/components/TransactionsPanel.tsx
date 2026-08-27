@@ -55,6 +55,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCategory, setEditCategory] = useState<string>("");
   const [editBillId, setEditBillId] = useState<string>("");
+  const [editCreditId, setEditCreditId] = useState<string>("");
   const [form, setForm] = useState({ description: "", amount: "", category: EXPENSE_CATEGORIES[0] as string, date: new Date().toISOString().split("T")[0] });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -76,6 +77,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
     setEditingId(tx.id);
     setEditCategory(tx.category);
     setEditBillId("");
+    setEditCreditId("");
   };
 
   const saveCategory = async (id: string) => {
