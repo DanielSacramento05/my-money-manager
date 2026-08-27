@@ -342,19 +342,22 @@ export default function CSVImportDialog({
       // Learn destination + category per unique description
       const seen = new Set<string>();
       for (const r of selected) {
+        // Contas fixas são escolhidas manualmente a cada importação — não memorizamos regra
+        if (r.dest === "bill") continue;
         const key = r.description.trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
         try {
           await api.categoryRules.upsert({
             pattern: key,
-            category: r.dest === "bill" ? "Contas Fixas" : r.dest === "salary" ? "Ordenado" : r.category,
+            category: r.dest === "salary" ? "Ordenado" : r.category,
             isManual: false,
             targetType: r.dest,
-            targetId: r.dest === "bill" ? r.billId : r.dest === "salary" ? r.person : null,
+            targetId: r.dest === "salary" ? r.person : null,
           });
         } catch {}
       }
+
 
       const expenses = selected.filter((r) => r.dest === "expense");
       if (expenses.length > 0) {
