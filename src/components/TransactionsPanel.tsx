@@ -52,6 +52,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
   const [expandedMonth, setExpandedMonth] = useState<string | null>(getCurrentMonth());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editCategory, setEditCategory] = useState<string>("");
+  const [editBillId, setEditBillId] = useState<string>("");
   const [form, setForm] = useState({ description: "", amount: "", category: EXPENSE_CATEGORIES[0] as string, date: new Date().toISOString().split("T")[0] });
 
   const handleSubmit = async (e: React.FormEvent) => {
