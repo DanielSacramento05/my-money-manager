@@ -218,23 +218,49 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                                 <p className="text-sm font-medium truncate">{tx.description}</p>
                                 <div className="flex items-center gap-2 mt-0.5">
                                   {editingId === tx.id ? (
-                                    <Select
-                                      value={editCategory}
-                                      onValueChange={setEditCategory}
-                                      onOpenChange={(open) => {
-                                        if (!open) saveCategory(tx.id);
-                                      }}
-                                    >
-                                      <SelectTrigger className="h-6 text-xs py-0 w-[140px]">
-                                        <SelectValue placeholder="Categoria" />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {expenseCats.map((cat) => (
-                                          <SelectItem key={cat} value={cat} className="text-xs">{cat}</SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
+                                    <div className="flex items-center gap-1">
+                                      <Select
+                                        value={editCategory}
+                                        onValueChange={setEditCategory}
+                                        onOpenChange={(open) => {
+                                          if (!open && editCategory !== "Contas Fixas") saveCategory(tx.id);
+                                        }}
+                                      >
+                                        <SelectTrigger className="h-6 text-xs py-0 w-[140px]">
+                                          <SelectValue placeholder="Categoria" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {expenseCats.map((cat) => (
+                                            <SelectItem key={cat} value={cat} className="text-xs">{cat}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      {editCategory === "Contas Fixas" && (
+                                        <>
+                                          <Select value={editBillId} onValueChange={setEditBillId}>
+                                            <SelectTrigger className="h-6 text-xs py-0 w-[150px]">
+                                              <SelectValue placeholder="Qual conta fixa?" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {(bills || []).map((b) => (
+                                                <SelectItem key={b.id} value={b.id} className="text-xs">{b.name}</SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                          <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            className="h-6 px-2 text-xs"
+                                            disabled={!editBillId}
+                                            onClick={() => saveCategory(tx.id)}
+                                          >
+                                            Mover
+                                          </Button>
+                                        </>
+                                      )}
+                                    </div>
                                   ) : (
+
                                     <button
                                       onClick={() => startEditCategory(tx)}
                                       className="text-xs text-muted-foreground hover:text-primary hover:underline"
