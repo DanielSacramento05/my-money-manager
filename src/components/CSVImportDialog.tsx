@@ -264,6 +264,7 @@ export default function CSVImportDialog({
       const m = matches[i];
       let dest: Dest = p.isCredit ? "extra" : "expense";
       let billId = "";
+      const creditId = "";
       let person: string = PEOPLE[0];
       if (m?.targetType) {
         const t = m.targetType as Dest;
@@ -285,6 +286,7 @@ export default function CSVImportDialog({
         dest,
         category: m?.category || (dest === "extra" ? incomeCats[0] : "Outros"),
         billId,
+        creditId,
         person,
       };
       const dup = isDuplicate(base, seen);
@@ -354,8 +356,8 @@ export default function CSVImportDialog({
       // Learn destination + category per unique description
       const seen = new Set<string>();
       for (const r of selected) {
-        // Contas fixas são escolhidas manualmente a cada importação — não memorizamos regra
-        if (r.dest === "bill") continue;
+        // Contas fixas e créditos são escolhidos manualmente a cada importação — não memorizamos regra
+        if (r.dest === "bill" || r.dest === "credit") continue;
         const key = r.description.trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
