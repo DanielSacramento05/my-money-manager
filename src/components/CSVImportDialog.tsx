@@ -388,6 +388,10 @@ export default function CSVImportDialog({
         if (!onAddBillPayment || !r.billId) continue;
         await onAddBillPayment(r.billId, { month: r.date.slice(0, 7), amount: r.amount, paid: true });
       }
+      for (const r of selected.filter((r) => r.dest === "credit")) {
+        if (!onAddCreditPayment || !r.creditId) continue;
+        await onAddCreditPayment(r.creditId, { amount: r.amount, date: r.date, note: r.description });
+      }
       for (const r of selected.filter((r) => r.dest === "salary")) {
         if (!onAddSalary) continue;
         await onAddSalary({ source: r.description, amount: r.amount, netAmount: r.amount, person: r.person, date: r.date });
@@ -400,12 +404,13 @@ export default function CSVImportDialog({
       const counts = {
         expense: expenses.length,
         bill: selected.filter((r) => r.dest === "bill").length,
+        credit: selected.filter((r) => r.dest === "credit").length,
         salary: selected.filter((r) => r.dest === "salary").length,
         extra: selected.filter((r) => r.dest === "extra").length,
       };
       toast({
         title: "Extrato importado",
-        description: `${counts.expense} despesas, ${counts.bill} contas fixas, ${counts.salary} ordenados, ${counts.extra} extras.`,
+        description: `${counts.expense} despesas, ${counts.bill} contas fixas, ${counts.credit} créditos, ${counts.salary} ordenados, ${counts.extra} extras.`,
       });
       setOpen(false);
       setRows([]);
@@ -420,9 +425,10 @@ export default function CSVImportDialog({
     setRows((prev) => prev.map((r, i) => {
       if (i !== idx) return r;
       const next = { ...r, ...patch };
-      const detailChanged = "dest" in patch || "billId" in patch || "person" in patch || "category" in patch;
+      const detailChanged = "dest" in patch || "billId" in patch || "creditId" in patch || "person" in patch || "category" in patch;
       if (detailChanged) {
         if (patch.dest === "bill" && !next.billId) next.billId = bills[0]?.id || "";
+        if (patch.dest === "credit" && !next.creditId) next.creditId = credits[0]?.id || "";
         if (patch.dest === "extra" && !incomeCats.includes(next.category)) next.category = incomeCats[0];
         if (patch.dest === "expense" && !expenseCats.includes(next.category)) next.category = "Outros";
         const dup = isDuplicate(next, new Set());
@@ -433,14 +439,15 @@ export default function CSVImportDialog({
     }));
   };
 
-  const hasRequiredDetail = (r: ParsedRow) => r.dest !== "bill" || Boolean(r.billId);
+  const hasRequiredDetail = (r: ParsedRow) =>
+    (r.dest !== "bill" || Boolean(r.billId)) && (r.dest !== "credit" || Boolean(r.creditId));
   const importable = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
   const selectable = rows.filter((r) => !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
   const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
   const toggleAll = () =>
     setRows((prev) => prev.map((r) => (r.duplicate || r.dest === "ignore" ? r : { ...r, selected: !allSelected })));
 
-  const destOptions: Dest[] = ["expense", "bill", "salary", "extra", "ignore"];
+  const destOptions: Dest[] = ["expense", "bill", "credit", "salary", "extra", "ignore"];
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
