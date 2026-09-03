@@ -236,7 +236,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                                         value={editCategory}
                                         onValueChange={setEditCategory}
                                         onOpenChange={(open) => {
-                                          if (!open && editCategory !== "Contas Fixas") saveCategory(tx.id);
+                                          if (!open && editCategory !== "Contas Fixas" && editCategory !== "Créditos") saveCategory(tx.id);
                                         }}
                                       >
                                         <SelectTrigger className="h-6 text-xs py-0 w-[140px]">
@@ -265,6 +265,29 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                                             variant="secondary"
                                             className="h-6 px-2 text-xs"
                                             disabled={!editBillId}
+                                            onClick={() => saveCategory(tx.id)}
+                                          >
+                                            Mover
+                                          </Button>
+                                        </>
+                                      )}
+                                      {editCategory === "Créditos" && (
+                                        <>
+                                          <Select value={editCreditId} onValueChange={setEditCreditId}>
+                                            <SelectTrigger className="h-6 text-xs py-0 w-[150px]">
+                                              <SelectValue placeholder="Qual crédito?" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {(credits || []).map((c) => (
+                                                <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                          <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            className="h-6 px-2 text-xs"
+                                            disabled={!editCreditId}
                                             onClick={() => saveCategory(tx.id)}
                                           >
                                             Mover
