@@ -6,18 +6,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EXPENSE_CATEGORIES, PEOPLE, type Transaction, type Bill, type Salary, type ExtraIncome } from "@/types/finance";
+import { EXPENSE_CATEGORIES, PEOPLE, type Transaction, type Bill, type Salary, type ExtraIncome, type Credit } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
-type Dest = "expense" | "bill" | "salary" | "extra" | "ignore";
+type Dest = "expense" | "bill" | "credit" | "salary" | "extra" | "ignore";
 
 const DEST_LABELS: Record<Dest, string> = {
   expense: "Despesa",
   bill: "Conta Fixa",
+  credit: "Crédito",
   salary: "Ordenado",
   extra: "Extra",
   ignore: "Ignorar",
@@ -31,6 +32,7 @@ interface ParsedRow {
   dest: Dest;
   category: string;
   billId: string;
+  creditId: string;
   person: string;
   selected: boolean;
   duplicate: boolean;
@@ -42,22 +44,25 @@ interface Props {
   bills?: Bill[];
   salaries?: Salary[];
   extras?: ExtraIncome[];
+  credits?: Credit[];
   onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
   onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
   onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
+  onAddCreditPayment?: (creditId: string, payment: { amount: number; date: string; note?: string }) => Promise<void> | void;
 }
 
 function dupKey(date: string, description: string, amount: number) {
   return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
-function targetKey(r: Pick<ParsedRow, "dest" | "billId" | "person">) {
+function targetKey(r: Pick<ParsedRow, "dest" | "billId" | "creditId" | "person">) {
   if (r.dest === "bill") return r.billId || "sem-conta";
+  if (r.dest === "credit") return r.creditId || "sem-credito";
   if (r.dest === "salary") return r.person || "sem-pessoa";
   return "geral";
 }
 
-function duplicateKey(r: Pick<ParsedRow, "date" | "description" | "amount" | "dest" | "billId" | "person">) {
+function duplicateKey(r: Pick<ParsedRow, "date" | "description" | "amount" | "dest" | "billId" | "creditId" | "person">) {
   return `${r.dest}|${targetKey(r)}|${dupKey(r.date, r.description, r.amount)}`;
 }
 
