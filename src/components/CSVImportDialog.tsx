@@ -537,7 +537,7 @@ export default function CSVImportDialog({
                           <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {destOptions
-                              .filter((d) => (d === "bill" ? canBills : d === "salary" ? canSalary : d === "extra" ? canExtra : true))
+                              .filter((d) => (d === "bill" ? canBills : d === "credit" ? canCredits : d === "salary" ? canSalary : d === "extra" ? canExtra : true))
                               .map((d) => <SelectItem key={d} value={d}>{DEST_LABELS[d]}</SelectItem>)}
                           </SelectContent>
                         </Select>
