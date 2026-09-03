@@ -86,24 +86,25 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
       setEditingId(null);
       return;
     }
-    // Converter despesa em pagamento de conta fixa
+    // Registar pagamento de conta fixa (mantendo a transação)
     if (editCategory === "Contas Fixas") {
       if (!editBillId || !onAddBillPayment) return; // aguarda escolha da conta
       await onAddBillPayment(editBillId, { month: tx.date.slice(0, 7), amount: tx.amount, paid: true });
-      await onRemove(tx.id);
+      if (tx.category !== editCategory) await onUpdate(id, { category: editCategory });
       setEditingId(null);
       setEditBillId("");
       return;
     }
-    // Converter despesa em pagamento de crédito
+    // Registar pagamento de crédito (mantendo a transação)
     if (editCategory === "Créditos") {
       if (!editCreditId || !onAddCreditPayment) return; // aguarda escolha do crédito
       await onAddCreditPayment(editCreditId, { amount: tx.amount, date: tx.date, note: tx.description });
-      await onRemove(tx.id);
+      if (tx.category !== editCategory) await onUpdate(id, { category: editCategory });
       setEditingId(null);
       setEditCreditId("");
       return;
     }
+
     if (tx.category === editCategory) {
       setEditingId(null);
       return;
