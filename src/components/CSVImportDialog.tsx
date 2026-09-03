@@ -566,6 +566,14 @@ export default function CSVImportDialog({
                               {bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                             </SelectContent>
                           </Select>
+                         )}
+                        {r.dest === "credit" && (
+                          <Select value={r.creditId} onValueChange={(v) => updateRow(i, { creditId: v })}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue placeholder="Crédito" /></SelectTrigger>
+                            <SelectContent>
+                              {credits.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
                         )}
                         {r.dest === "salary" && (
                           <Select value={r.person} onValueChange={(v) => updateRow(i, { person: v })}>

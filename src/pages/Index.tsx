@@ -152,9 +152,11 @@ export default function Index() {
               bills={data.bills}
               salaries={data.salaries}
               extras={data.extras}
+              credits={data.credits}
               onAddBillPayment={data.addBillPayment}
               onAddSalary={data.addSalary}
               onAddExtra={data.addExtra}
+              onAddCreditPayment={data.addCreditPayment}
             />
           )}
           {activeTab === "income" && (
