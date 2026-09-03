@@ -6,18 +6,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Upload, FileText, AlertCircle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { EXPENSE_CATEGORIES, PEOPLE, type Transaction, type Bill, type Salary, type ExtraIncome } from "@/types/finance";
+import { EXPENSE_CATEGORIES, PEOPLE, type Transaction, type Bill, type Salary, type ExtraIncome, type Credit } from "@/types/finance";
 import { useCategories } from "@/hooks/useCategories";
 import { api } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 
 const fmt = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 
-type Dest = "expense" | "bill" | "salary" | "extra" | "ignore";
+type Dest = "expense" | "bill" | "credit" | "salary" | "extra" | "ignore";
 
 const DEST_LABELS: Record<Dest, string> = {
   expense: "Despesa",
   bill: "Conta Fixa",
+  credit: "Crédito",
   salary: "Ordenado",
   extra: "Extra",
   ignore: "Ignorar",
@@ -31,6 +32,7 @@ interface ParsedRow {
   dest: Dest;
   category: string;
   billId: string;
+  creditId: string;
   person: string;
   selected: boolean;
   duplicate: boolean;
@@ -42,22 +44,25 @@ interface Props {
   bills?: Bill[];
   salaries?: Salary[];
   extras?: ExtraIncome[];
+  credits?: Credit[];
   onAddBillPayment?: (billId: string, payment: { month: string; amount: number; paid: boolean }) => Promise<void> | void;
   onAddSalary?: (salary: Omit<Salary, "id">) => Promise<void> | void;
   onAddExtra?: (extra: Omit<ExtraIncome, "id">) => Promise<void> | void;
+  onAddCreditPayment?: (creditId: string, payment: { amount: number; date: string; note?: string }) => Promise<void> | void;
 }
 
 function dupKey(date: string, description: string, amount: number) {
   return `${date}|${description.trim().toLowerCase()}|${amount.toFixed(2)}`;
 }
 
-function targetKey(r: Pick<ParsedRow, "dest" | "billId" | "person">) {
+function targetKey(r: Pick<ParsedRow, "dest" | "billId" | "creditId" | "person">) {
   if (r.dest === "bill") return r.billId || "sem-conta";
+  if (r.dest === "credit") return r.creditId || "sem-credito";
   if (r.dest === "salary") return r.person || "sem-pessoa";
   return "geral";
 }
 
-function duplicateKey(r: Pick<ParsedRow, "date" | "description" | "amount" | "dest" | "billId" | "person">) {
+function duplicateKey(r: Pick<ParsedRow, "date" | "description" | "amount" | "dest" | "billId" | "creditId" | "person">) {
   return `${r.dest}|${targetKey(r)}|${dupKey(r.date, r.description, r.amount)}`;
 }
 
@@ -144,9 +149,11 @@ export default function CSVImportDialog({
   bills = [],
   salaries = [],
   extras = [],
+  credits = [],
   onAddBillPayment,
   onAddSalary,
   onAddExtra,
+  onAddCreditPayment,
 }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
@@ -164,6 +171,7 @@ export default function CSVImportDialog({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const canBills = !!onAddBillPayment && bills.length > 0;
+  const canCredits = !!onAddCreditPayment && credits.length > 0;
   const canSalary = !!onAddSalary;
   const canExtra = !!onAddExtra;
 
@@ -184,6 +192,10 @@ export default function CSVImportDialog({
     if (r.dest === "bill") {
       const bill = bills.find((b) => b.id === r.billId);
       return !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
+    }
+    if (r.dest === "credit") {
+      const credit = credits.find((c) => c.id === r.creditId);
+      return !!credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01);
     }
     return false;
   };
@@ -252,6 +264,7 @@ export default function CSVImportDialog({
       const m = matches[i];
       let dest: Dest = p.isCredit ? "extra" : "expense";
       let billId = "";
+      const creditId = "";
       let person: string = PEOPLE[0];
       if (m?.targetType) {
         const t = m.targetType as Dest;
@@ -273,6 +286,7 @@ export default function CSVImportDialog({
         dest,
         category: m?.category || (dest === "extra" ? incomeCats[0] : "Outros"),
         billId,
+        creditId,
         person,
       };
       const dup = isDuplicate(base, seen);
@@ -342,8 +356,8 @@ export default function CSVImportDialog({
       // Learn destination + category per unique description
       const seen = new Set<string>();
       for (const r of selected) {
-        // Contas fixas são escolhidas manualmente a cada importação — não memorizamos regra
-        if (r.dest === "bill") continue;
+        // Contas fixas e créditos são escolhidos manualmente a cada importação — não memorizamos regra
+        if (r.dest === "bill" || r.dest === "credit") continue;
         const key = r.description.trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
@@ -374,6 +388,10 @@ export default function CSVImportDialog({
         if (!onAddBillPayment || !r.billId) continue;
         await onAddBillPayment(r.billId, { month: r.date.slice(0, 7), amount: r.amount, paid: true });
       }
+      for (const r of selected.filter((r) => r.dest === "credit")) {
+        if (!onAddCreditPayment || !r.creditId) continue;
+        await onAddCreditPayment(r.creditId, { amount: r.amount, date: r.date, note: r.description });
+      }
       for (const r of selected.filter((r) => r.dest === "salary")) {
         if (!onAddSalary) continue;
         await onAddSalary({ source: r.description, amount: r.amount, netAmount: r.amount, person: r.person, date: r.date });
@@ -386,12 +404,13 @@ export default function CSVImportDialog({
       const counts = {
         expense: expenses.length,
         bill: selected.filter((r) => r.dest === "bill").length,
+        credit: selected.filter((r) => r.dest === "credit").length,
         salary: selected.filter((r) => r.dest === "salary").length,
         extra: selected.filter((r) => r.dest === "extra").length,
       };
       toast({
         title: "Extrato importado",
-        description: `${counts.expense} despesas, ${counts.bill} contas fixas, ${counts.salary} ordenados, ${counts.extra} extras.`,
+        description: `${counts.expense} despesas, ${counts.bill} contas fixas, ${counts.credit} créditos, ${counts.salary} ordenados, ${counts.extra} extras.`,
       });
       setOpen(false);
       setRows([]);
@@ -406,9 +425,10 @@ export default function CSVImportDialog({
     setRows((prev) => prev.map((r, i) => {
       if (i !== idx) return r;
       const next = { ...r, ...patch };
-      const detailChanged = "dest" in patch || "billId" in patch || "person" in patch || "category" in patch;
+      const detailChanged = "dest" in patch || "billId" in patch || "creditId" in patch || "person" in patch || "category" in patch;
       if (detailChanged) {
         if (patch.dest === "bill" && !next.billId) next.billId = bills[0]?.id || "";
+        if (patch.dest === "credit" && !next.creditId) next.creditId = credits[0]?.id || "";
         if (patch.dest === "extra" && !incomeCats.includes(next.category)) next.category = incomeCats[0];
         if (patch.dest === "expense" && !expenseCats.includes(next.category)) next.category = "Outros";
         const dup = isDuplicate(next, new Set());
@@ -419,14 +439,15 @@ export default function CSVImportDialog({
     }));
   };
 
-  const hasRequiredDetail = (r: ParsedRow) => r.dest !== "bill" || Boolean(r.billId);
+  const hasRequiredDetail = (r: ParsedRow) =>
+    (r.dest !== "bill" || Boolean(r.billId)) && (r.dest !== "credit" || Boolean(r.creditId));
   const importable = rows.filter((r) => r.selected && !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
   const selectable = rows.filter((r) => !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r));
   const allSelected = selectable.length > 0 && selectable.every((r) => r.selected);
   const toggleAll = () =>
     setRows((prev) => prev.map((r) => (r.duplicate || r.dest === "ignore" ? r : { ...r, selected: !allSelected })));
 
-  const destOptions: Dest[] = ["expense", "bill", "salary", "extra", "ignore"];
+  const destOptions: Dest[] = ["expense", "bill", "credit", "salary", "extra", "ignore"];
 
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setRows([]); setError(null); } }}>
@@ -516,7 +537,7 @@ export default function CSVImportDialog({
                           <SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {destOptions
-                              .filter((d) => (d === "bill" ? canBills : d === "salary" ? canSalary : d === "extra" ? canExtra : true))
+                              .filter((d) => (d === "bill" ? canBills : d === "credit" ? canCredits : d === "salary" ? canSalary : d === "extra" ? canExtra : true))
                               .map((d) => <SelectItem key={d} value={d}>{DEST_LABELS[d]}</SelectItem>)}
                           </SelectContent>
                         </Select>
@@ -543,6 +564,14 @@ export default function CSVImportDialog({
                             <SelectTrigger className="h-8 w-40"><SelectValue placeholder="Conta" /></SelectTrigger>
                             <SelectContent>
                               {bills.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                         )}
+                        {r.dest === "credit" && (
+                          <Select value={r.creditId} onValueChange={(v) => updateRow(i, { creditId: v })}>
+                            <SelectTrigger className="h-8 w-40"><SelectValue placeholder="Crédito" /></SelectTrigger>
+                            <SelectContent>
+                              {credits.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         )}
