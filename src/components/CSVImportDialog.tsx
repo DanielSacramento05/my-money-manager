@@ -149,9 +149,11 @@ export default function CSVImportDialog({
   bills = [],
   salaries = [],
   extras = [],
+  credits = [],
   onAddBillPayment,
   onAddSalary,
   onAddExtra,
+  onAddCreditPayment,
 }: Props) {
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
@@ -169,6 +171,7 @@ export default function CSVImportDialog({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const canBills = !!onAddBillPayment && bills.length > 0;
+  const canCredits = !!onAddCreditPayment && credits.length > 0;
   const canSalary = !!onAddSalary;
   const canExtra = !!onAddExtra;
 
@@ -189,6 +192,10 @@ export default function CSVImportDialog({
     if (r.dest === "bill") {
       const bill = bills.find((b) => b.id === r.billId);
       return !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
+    }
+    if (r.dest === "credit") {
+      const credit = credits.find((c) => c.id === r.creditId);
+      return !!credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01);
     }
     return false;
   };
