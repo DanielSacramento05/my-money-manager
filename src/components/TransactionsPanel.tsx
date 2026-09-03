@@ -161,9 +161,11 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
             bills={bills}
             salaries={salaries}
             extras={extras}
+            credits={credits}
             onAddBillPayment={onAddBillPayment}
             onAddSalary={onAddSalary}
             onAddExtra={onAddExtra}
+            onAddCreditPayment={onAddCreditPayment}
           />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
