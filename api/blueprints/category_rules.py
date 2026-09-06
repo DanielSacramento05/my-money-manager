@@ -3,7 +3,7 @@ from models import db, CategoryRule
 
 bp = Blueprint("category_rules", __name__, url_prefix="/api/category-rules")
 
-VALID_TARGETS = {"expense", "bill", "salary", "extra", "ignore"}
+VALID_TARGETS = {"expense", "bill", "credit", "salary", "extra", "ignore"}
 
 
 def _normalize(s: str) -> str:

@@ -43,7 +43,7 @@ export const api = {
       pattern: string;
       category: string;
       isManual?: boolean;
-      targetType?: "expense" | "bill" | "salary" | "extra" | "ignore";
+      targetType?: "expense" | "bill" | "credit" | "salary" | "extra" | "ignore";
       targetId?: string | null;
     }) => request<any>("/category-rules", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: string) => request<void>(`/category-rules/${id}`, { method: "DELETE" }),
@@ -52,7 +52,7 @@ export const api = {
         {
           description: string;
           category: string | null;
-          targetType?: "expense" | "bill" | "salary" | "extra" | "ignore" | null;
+          targetType?: "expense" | "bill" | "credit" | "salary" | "extra" | "ignore" | null;
           targetId?: string | null;
         }[]
       >("/category-rules/match", {
