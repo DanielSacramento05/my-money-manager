@@ -48,8 +48,13 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
-    return dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+    const categories = dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+    return categories.filter((category) => category !== "Contas Fixas" && category !== "Créditos");
   }, [byType]);
+  const editableCategories = useMemo(
+    () => [...expenseCats, "Contas Fixas", "Créditos"],
+    [expenseCats]
+  );
   const [open, setOpen] = useState(false);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(getCurrentMonth());
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -123,7 +128,9 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
 
   const { inRange } = usePeriodFilter();
   const expenses = useMemo(
-    () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
+    () => transactions.filter(
+      (tx) => tx.type === "expense" && tx.category !== "Contas Fixas" && tx.category !== "Créditos" && inRange(tx.date)
+    ),
     [transactions, inRange]
   );
 
@@ -246,7 +253,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                                           <SelectValue placeholder="Categoria" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {expenseCats.map((cat) => (
+                                          {editableCategories.map((cat) => (
                                             <SelectItem key={cat} value={cat} className="text-xs">{cat}</SelectItem>
                                           ))}
                                         </SelectContent>

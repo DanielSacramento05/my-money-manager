@@ -104,7 +104,9 @@ export default function Dashboard({
 
   const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
   const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
-  const filteredExpenses = transactions.filter((t) => t.type === "expense" && inRangeStrict(t.date));
+  const filteredExpenses = transactions.filter(
+    (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && inRangeStrict(t.date)
+  );
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
@@ -199,7 +201,7 @@ export default function Dashboard({
     ...extras.filter((e) => e.date.startsWith(currentMonthKey)),
   ].reduce((s, x) => s + x.amount, 0);
   const currentExpensesList = transactions.filter(
-    (t) => t.type === "expense" && t.date.startsWith(currentMonthKey)
+    (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
   );
   const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
   const currentBalance = currentIncome - currentExpenses;

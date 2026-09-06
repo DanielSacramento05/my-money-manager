@@ -158,7 +158,8 @@ export default function CSVImportDialog({
   const { byType } = useCategories();
   const expenseCats = useMemo(() => {
     const dyn = byType("expense");
-    return dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+    const categories = dyn.length > 0 ? dyn : [...EXPENSE_CATEGORIES];
+    return categories.filter((category) => category !== "Contas Fixas" && category !== "Créditos");
   }, [byType]);
   const incomeCats = useMemo(() => {
     const dyn = byType("income");
@@ -264,19 +265,31 @@ export default function CSVImportDialog({
       const m = matches[i];
       let dest: Dest = p.isCredit ? "extra" : "expense";
       let billId = "";
-      const creditId = "";
+      let creditId = "";
       let person: string = PEOPLE[0];
       if (m?.targetType) {
         const t = m.targetType as Dest;
-        if (t === "bill" && canBills && bills.some((b) => b.id === m.targetId)) {
+        if (t === "bill" && canBills) {
           dest = "bill";
-          billId = m.targetId!;
+          billId = bills.some((b) => b.id === m.targetId) ? (m.targetId || "") : "";
+        } else if (t === "credit" && canCredits) {
+          dest = "credit";
+          creditId = credits.some((c) => c.id === m.targetId) ? (m.targetId || "") : "";
         } else if (t === "salary" && canSalary) {
           dest = "salary";
           if (m.targetId) person = m.targetId;
         } else if (t === "extra" || t === "expense" || t === "ignore") {
           dest = t;
         }
+      }
+      // Compatibilidade com regras antigas que guardavam estes destinos como categorias de despesa.
+      if (dest === "expense" && m?.category === "Contas Fixas" && canBills) {
+        dest = "bill";
+        billId = "";
+      }
+      if (dest === "expense" && m?.category === "Créditos" && canCredits) {
+        dest = "credit";
+        creditId = "";
       }
       if (dest === "extra" && !canExtra) dest = "ignore";
       if (dest === "expense" && p.isCredit && !m?.targetType) dest = "extra";
@@ -356,18 +369,17 @@ export default function CSVImportDialog({
       // Learn destination + category per unique description
       const seen = new Set<string>();
       for (const r of selected) {
-        // Contas fixas e créditos são escolhidos manualmente a cada importação — não memorizamos regra
-        if (r.dest === "bill" || r.dest === "credit") continue;
         const key = r.description.trim().toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
         try {
           await api.categoryRules.upsert({
             pattern: key,
-            category: r.dest === "salary" ? "Ordenado" : r.category,
-            isManual: false,
+            category: r.dest === "salary" ? "Ordenado" : r.dest === "bill" ? "Contas Fixas" : r.dest === "credit" ? "Créditos" : r.category,
+            // A escolha feita nesta tabela deve substituir qualquer associação antiga.
+            isManual: true,
             targetType: r.dest,
-            targetId: r.dest === "salary" ? r.person : null,
+            targetId: r.dest === "bill" ? r.billId : r.dest === "credit" ? r.creditId : r.dest === "salary" ? r.person : null,
           });
         } catch {}
       }
@@ -427,8 +439,22 @@ export default function CSVImportDialog({
       const next = { ...r, ...patch };
       const detailChanged = "dest" in patch || "billId" in patch || "creditId" in patch || "person" in patch || "category" in patch;
       if (detailChanged) {
-        if (patch.dest === "bill" && !next.billId) next.billId = bills[0]?.id || "";
-        if (patch.dest === "credit" && !next.creditId) next.creditId = credits[0]?.id || "";
+        if (patch.dest === "bill") {
+          next.billId = "";
+          next.creditId = "";
+        }
+        if (patch.dest === "credit") {
+          next.creditId = "";
+          next.billId = "";
+        }
+        if (patch.dest === "expense" && next.category === "Contas Fixas") {
+          next.dest = "bill";
+          next.billId = "";
+        }
+        if (patch.dest === "expense" && next.category === "Créditos") {
+          next.dest = "credit";
+          next.creditId = "";
+        }
         if (patch.dest === "extra" && !incomeCats.includes(next.category)) next.category = incomeCats[0];
         if (patch.dest === "expense" && !expenseCats.includes(next.category)) next.category = "Outros";
         const dup = isDuplicate(next, new Set());
@@ -464,7 +490,7 @@ export default function CSVImportDialog({
             <FileText className="h-12 w-12 text-muted-foreground" />
             <p className="text-sm text-muted-foreground text-center max-w-md">
               Seleciona o ficheiro CSV, XLS ou XLSX do teu banco. Cada movimento pode ser enviado para despesas,
-              contas fixas, ordenados ou rendimentos extra — e o destino fica memorizado para a próxima importação.
+               contas fixas, créditos, ordenados ou rendimentos extra — e o destino fica memorizado para a próxima importação.
             </p>
             <input ref={fileRef} type="file" accept=".csv,.xls,.xlsx,.xlsm,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={handleFile} className="hidden" />
 
@@ -512,9 +538,9 @@ export default function CSVImportDialog({
                   {rows.map((r, i) => (
                     <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""} ${r.dest === "ignore" ? "opacity-50" : ""}`}>
                       <td className="p-2">
-                        <Checkbox
+                         <Checkbox
                           checked={r.selected && !r.duplicate && r.dest !== "ignore"}
-                          disabled={r.duplicate || r.dest === "ignore"}
+                           disabled={r.duplicate || r.dest === "ignore" || !hasRequiredDetail(r)}
                           onCheckedChange={(v) => updateRow(i, { selected: !!v })}
                         />
                       </td>
