@@ -376,7 +376,8 @@ export default function CSVImportDialog({
           await api.categoryRules.upsert({
             pattern: key,
             category: r.dest === "salary" ? "Ordenado" : r.dest === "bill" ? "Contas Fixas" : r.dest === "credit" ? "Créditos" : r.category,
-            isManual: false,
+            // A escolha feita nesta tabela deve substituir qualquer associação antiga.
+            isManual: true,
             targetType: r.dest,
             targetId: r.dest === "bill" ? r.billId : r.dest === "credit" ? r.creditId : r.dest === "salary" ? r.person : null,
           });
