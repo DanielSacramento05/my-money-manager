@@ -320,7 +320,7 @@ export default function CSVImportDialog({
       };
       const dup = isDuplicate(base, seen);
       seen.add(duplicateKey(base));
-      return { ...base, selected: !dup && dest !== "ignore", duplicate: dup };
+      return { ...base, selected: !dup && dest !== "ignore" && (dest !== "bill" || Boolean(billId)) && (dest !== "credit" || Boolean(creditId)), duplicate: dup };
     });
     setRows(built);
   };
@@ -565,7 +565,7 @@ export default function CSVImportDialog({
                     <tr key={i} className={`border-t hover:bg-muted/30 ${r.duplicate ? "bg-destructive/5 opacity-60" : ""} ${r.dest === "ignore" ? "opacity-50" : ""}`}>
                       <td className="p-2">
                          <Checkbox
-                          checked={r.selected && !r.duplicate && r.dest !== "ignore"}
+                          checked={r.selected && !r.duplicate && r.dest !== "ignore" && hasRequiredDetail(r)}
                            disabled={r.duplicate || r.dest === "ignore" || !hasRequiredDetail(r)}
                           onCheckedChange={(v) => updateRow(i, { selected: !!v })}
                         />
