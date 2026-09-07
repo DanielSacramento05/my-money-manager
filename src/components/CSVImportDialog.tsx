@@ -40,6 +40,7 @@ interface ParsedRow {
 
 interface Props {
   onImport: (txs: { description: string; amount: number; category: string; date: string; type: "expense" }[]) => Promise<void>;
+  onUpdateTransaction?: (id: string, tx: Partial<Omit<Transaction, "id">>) => Promise<void> | void;
   existingTransactions: Transaction[];
   bills?: Bill[];
   salaries?: Salary[];
@@ -145,6 +146,7 @@ function findCol(headers: string[], keywords: string[]): number {
 
 export default function CSVImportDialog({
   onImport,
+  onUpdateTransaction,
   existingTransactions,
   bills = [],
   salaries = [],
@@ -176,10 +178,23 @@ export default function CSVImportDialog({
   const canSalary = !!onAddSalary;
   const canExtra = !!onAddExtra;
 
-  const transactionExists = (r: Pick<ParsedRow, "date" | "description" | "amount">) =>
-    existingTransactions.some(
+  const matchingTransaction = (r: Pick<ParsedRow, "date" | "description" | "amount">) =>
+    existingTransactions.find(
       (t) => t.type === "expense" && dupKey(t.date, t.description, t.amount) === dupKey(r.date, r.description, r.amount)
     );
+
+  const transactionExists = (r: Pick<ParsedRow, "date" | "description" | "amount">) =>
+    Boolean(matchingTransaction(r));
+
+  const billPaymentExists = (r: Pick<ParsedRow, "date" | "billId">) => {
+    const bill = bills.find((b) => b.id === r.billId);
+    return Boolean(bill?.payments?.some((p) => p.month === r.date.slice(0, 7)));
+  };
+
+  const creditPaymentExists = (r: Pick<ParsedRow, "date" | "amount" | "creditId">) => {
+    const credit = credits.find((c) => c.id === r.creditId);
+    return Boolean(credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01));
+  };
 
   const isDuplicate = (r: Omit<ParsedRow, "selected" | "duplicate">, seen: Set<string>) => {
     const key = duplicateKey(r);
@@ -194,14 +209,10 @@ export default function CSVImportDialog({
       return extras.some((e) => e.date === r.date && Math.abs(e.amount - r.amount) < 0.01);
     }
     if (r.dest === "bill") {
-      const bill = bills.find((b) => b.id === r.billId);
-      const paymentExists = !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
-      return paymentExists && transactionExists(r);
+      return billPaymentExists(r) && matchingTransaction(r)?.category === "Contas Fixas";
     }
     if (r.dest === "credit") {
-      const credit = credits.find((c) => c.id === r.creditId);
-      const paymentExists = !!credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01);
-      return paymentExists && transactionExists(r);
+      return creditPaymentExists(r) && matchingTransaction(r)?.category === "Créditos";
     }
     return false;
   };
@@ -403,12 +414,20 @@ export default function CSVImportDialog({
         })));
       }
 
+      for (const r of selected.filter((row) => row.dest === "bill" || row.dest === "credit")) {
+        const transaction = matchingTransaction(r);
+        const category = r.dest === "bill" ? "Contas Fixas" : "Créditos";
+        if (transaction && transaction.category !== category && onUpdateTransaction) {
+          await onUpdateTransaction(transaction.id, { category });
+        }
+      }
+
       for (const r of selected.filter((r) => r.dest === "bill")) {
-        if (!onAddBillPayment || !r.billId) continue;
+        if (!onAddBillPayment || !r.billId || billPaymentExists(r)) continue;
         await onAddBillPayment(r.billId, { month: r.date.slice(0, 7), amount: r.amount, paid: true });
       }
       for (const r of selected.filter((r) => r.dest === "credit")) {
-        if (!onAddCreditPayment || !r.creditId) continue;
+        if (!onAddCreditPayment || !r.creditId || creditPaymentExists(r)) continue;
         await onAddCreditPayment(r.creditId, { amount: r.amount, date: r.date, note: r.description });
       }
       for (const r of selected.filter((r) => r.dest === "salary")) {

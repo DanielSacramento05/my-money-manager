@@ -149,7 +149,9 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
         month,
         label: getMonthLabel(month),
         transactions: txs.sort((a, b) => b.date.localeCompare(a.date)),
-        total: txs.reduce((s, t) => s + t.amount, 0),
+        total: txs
+          .filter((t) => t.category !== "Contas Fixas" && t.category !== "Créditos")
+          .reduce((s, t) => s + t.amount, 0),
       }))
       .sort((a, b) => b.month.localeCompare(a.month));
   }, [expenses]);
@@ -167,6 +169,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
         <div className="flex gap-2">
           <CSVImportDialog
             onImport={onAddBulk}
+            onUpdateTransaction={onUpdate}
             existingTransactions={transactions}
             bills={bills}
             salaries={salaries}
