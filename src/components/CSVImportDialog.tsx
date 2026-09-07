@@ -176,13 +176,16 @@ export default function CSVImportDialog({
   const canSalary = !!onAddSalary;
   const canExtra = !!onAddExtra;
 
+  const transactionExists = (r: Pick<ParsedRow, "date" | "description" | "amount">) =>
+    existingTransactions.some(
+      (t) => t.type === "expense" && dupKey(t.date, t.description, t.amount) === dupKey(r.date, r.description, r.amount)
+    );
+
   const isDuplicate = (r: Omit<ParsedRow, "selected" | "duplicate">, seen: Set<string>) => {
     const key = duplicateKey(r);
     if (seen.has(key)) return true;
     if (r.dest === "expense") {
-      return existingTransactions.some(
-        (t) => t.type === "expense" && dupKey(t.date, t.description, t.amount) === dupKey(r.date, r.description, r.amount)
-      );
+      return transactionExists(r);
     }
     if (r.dest === "salary") {
       return salaries.some((s) => s.date === r.date && Math.abs((s.netAmount ?? s.amount) - r.amount) < 0.01);
@@ -192,11 +195,13 @@ export default function CSVImportDialog({
     }
     if (r.dest === "bill") {
       const bill = bills.find((b) => b.id === r.billId);
-      return !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
+      const paymentExists = !!bill?.payments?.some((p) => p.month === r.date.slice(0, 7));
+      return paymentExists && transactionExists(r);
     }
     if (r.dest === "credit") {
       const credit = credits.find((c) => c.id === r.creditId);
-      return !!credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01);
+      const paymentExists = !!credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01);
+      return paymentExists && transactionExists(r);
     }
     return false;
   };
@@ -385,12 +390,14 @@ export default function CSVImportDialog({
       }
 
 
-      const expenses = selected.filter((r) => r.dest === "expense");
-      if (expenses.length > 0) {
-        await onImport(expenses.map((r) => ({
+      const transactionRows = selected.filter(
+        (r) => ["expense", "bill", "credit"].includes(r.dest) && !transactionExists(r)
+      );
+      if (transactionRows.length > 0) {
+        await onImport(transactionRows.map((r) => ({
           description: r.description,
           amount: r.amount,
-          category: r.category,
+          category: r.dest === "bill" ? "Contas Fixas" : r.dest === "credit" ? "Créditos" : r.category,
           date: r.date,
           type: "expense" as const,
         })));
@@ -414,7 +421,7 @@ export default function CSVImportDialog({
       }
 
       const counts = {
-        expense: expenses.length,
+        expense: selected.filter((r) => r.dest === "expense").length,
         bill: selected.filter((r) => r.dest === "bill").length,
         credit: selected.filter((r) => r.dest === "credit").length,
         salary: selected.filter((r) => r.dest === "salary").length,

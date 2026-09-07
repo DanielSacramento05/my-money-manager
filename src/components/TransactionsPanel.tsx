@@ -128,10 +128,12 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
 
   const { inRange } = usePeriodFilter();
   const expenses = useMemo(
-    () => transactions.filter(
-      (tx) => tx.type === "expense" && tx.category !== "Contas Fixas" && tx.category !== "Créditos" && inRange(tx.date)
-    ),
+    () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
     [transactions, inRange]
+  );
+  const variableExpenses = useMemo(
+    () => expenses.filter((tx) => tx.category !== "Contas Fixas" && tx.category !== "Créditos"),
+    [expenses]
   );
 
   // Group by month
@@ -152,8 +154,8 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
       .sort((a, b) => b.month.localeCompare(a.month));
   }, [expenses]);
 
-  const chartData = useExpensesChartData(expenses);
-  const totalAll = expenses.reduce((s, t) => s + t.amount, 0);
+  const chartData = useExpensesChartData(variableExpenses);
+  const totalAll = variableExpenses.reduce((s, t) => s + t.amount, 0);
 
   return (
     <div className="space-y-6">
