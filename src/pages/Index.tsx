@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { TabType } from "@/types/finance";
 import { useFinanceData } from "@/hooks/useFinanceData";
 import Dashboard from "@/components/Dashboard";
-import SubscriptionsPanel from "@/components/SubscriptionsPanel";
 import CreditsPanel from "@/components/CreditsPanel";
 import SavingsPanel from "@/components/SavingsPanel";
 import TransactionsPanel from "@/components/TransactionsPanel";
@@ -11,14 +10,13 @@ import IncomePanel from "@/components/IncomePanel";
 import CategoriesPanel from "@/components/CategoriesPanel";
 import PeriodFilter from "@/components/PeriodFilter";
 import { PeriodFilterProvider } from "@/contexts/PeriodFilterContext";
-import { LayoutDashboard, RotateCcw, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet, Tag, ChevronRight } from "lucide-react";
+import { LayoutDashboard, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet, Tag, ChevronRight } from "lucide-react";
 
 const tabs: { id: TabType; label: string; icon: React.ElementType }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "income", label: "Rendimentos", icon: Wallet },
-  { id: "transactions", label: "Despesas", icon: ArrowLeftRight },
+  { id: "transactions", label: "Transações", icon: ArrowLeftRight },
   { id: "bills", label: "Contas Fixas", icon: Receipt },
-  { id: "subscriptions", label: "Subscrições", icon: RotateCcw },
   { id: "credits", label: "Créditos", icon: CreditCard },
   { id: "savings", label: "Poupanças", icon: PiggyBank },
   { id: "categories", label: "Categorias", icon: Tag },
@@ -100,7 +98,6 @@ export default function Index() {
               salaries={data.salaries}
               extras={data.extras}
               bills={data.bills}
-              monthlySubscriptionsCost={data.monthlySubscriptionsCost}
               totalCreditsMonthly={data.totalCreditsMonthly}
               totalSavings={data.totalSavings}
             />
@@ -115,14 +112,6 @@ export default function Index() {
               onTopup={data.topupBill}
               onRemoveTopup={data.removeTopup}
               onUpdateBalance={data.updateBillBalance}
-            />
-          )}
-          {activeTab === "subscriptions" && (
-            <SubscriptionsPanel
-              subscriptions={data.subscriptions}
-              onAdd={data.addSubscription}
-              onRemove={data.removeSubscription}
-              onToggle={data.toggleSubscription}
             />
           )}
           {activeTab === "credits" && (

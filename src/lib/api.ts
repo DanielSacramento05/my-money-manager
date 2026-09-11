@@ -15,12 +15,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  subscriptions: {
-    list: () => request<any[]>("/subscriptions"),
-    create: (data: any) => request<any>("/subscriptions", { method: "POST", body: JSON.stringify(data) }),
-    remove: (id: string) => request<void>(`/subscriptions/${id}`, { method: "DELETE" }),
-    toggle: (id: string) => request<any>(`/subscriptions/${id}/toggle`, { method: "PATCH" }),
-  },
   credits: {
     list: () => request<any[]>("/credits"),
     create: (data: any) => request<any>("/credits", { method: "POST", body: JSON.stringify(data) }),
