@@ -86,7 +86,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
   };
 
   const saveCategory = async (id: string) => {
-    const tx = expenses.find((t) => t.id === id);
+    const tx = entries.find((t) => t.id === id);
     if (!tx) {
       setEditingId(null);
       return;
@@ -127,19 +127,23 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
 
 
   const { inRange } = usePeriodFilter();
-  const expenses = useMemo(
-    () => transactions.filter((tx) => tx.type === "expense" && inRange(tx.date)),
+  const entries = useMemo(
+    () => transactions.filter((tx) => inRange(tx.date)),
     [transactions, inRange]
   );
   const variableExpenses = useMemo(
-    () => expenses.filter((tx) => tx.category !== "Contas Fixas" && tx.category !== "Créditos"),
-    [expenses]
+    () => entries.filter((tx) => tx.type === "expense" && tx.category !== "Contas Fixas" && tx.category !== "Créditos"),
+    [entries]
+  );
+  const totalEntradas = useMemo(
+    () => entries.filter((tx) => tx.type === "income").reduce((s, t) => s + t.amount, 0),
+    [entries]
   );
 
   // Group by month
   const groupedByMonth = useMemo(() => {
     const map = new Map<string, Transaction[]>();
-    expenses.forEach((tx) => {
+    entries.forEach((tx) => {
       const key = tx.date.slice(0, 7);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(tx);
@@ -150,11 +154,12 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
         label: getMonthLabel(month),
         transactions: txs.sort((a, b) => b.date.localeCompare(a.date)),
         total: txs
-          .filter((t) => t.category !== "Contas Fixas" && t.category !== "Créditos")
+          .filter((t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos")
           .reduce((s, t) => s + t.amount, 0),
+        income: txs.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0),
       }))
       .sort((a, b) => b.month.localeCompare(a.month));
-  }, [expenses]);
+  }, [entries]);
 
   const chartData = useExpensesChartData(variableExpenses);
   const totalAll = variableExpenses.reduce((s, t) => s + t.amount, 0);
@@ -163,8 +168,8 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-display font-bold">Despesas</h1>
-          <p className="text-muted-foreground mt-1">Regista as tuas despesas variáveis</p>
+          <h1 className="text-3xl font-display font-bold">Transações</h1>
+          <p className="text-muted-foreground mt-1">Entradas e saídas do teu extrato</p>
         </div>
         <div className="flex gap-2">
           <CSVImportDialog
@@ -208,19 +213,25 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
       <div className="grid grid-cols-1 lg:grid-cols-[2fr_1.5fr_1.5fr] gap-6">
         {/* Column 1: Expenses grouped by month */}
         <div className="space-y-4">
-          {expenses.length > 0 && (
+          {entries.length > 0 && (
             <Card>
-              <CardContent className="p-3">
-                <p className="text-xs text-muted-foreground">Total registado</p>
-                <p className="text-lg font-display font-bold">{fmt(totalAll)}</p>
+              <CardContent className="p-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Entradas</p>
+                  <p className="text-lg font-display font-bold text-success">+{fmt(totalEntradas)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Despesas variáveis</p>
+                  <p className="text-lg font-display font-bold text-destructive">-{fmt(totalAll)}</p>
+                </div>
               </CardContent>
             </Card>
           )}
-          {expenses.length === 0 ? (
-            <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Sem despesas registadas.</CardContent></Card>
+          {entries.length === 0 ? (
+            <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Sem transações registadas.</CardContent></Card>
           ) : (
             <div className="space-y-3">
-              {groupedByMonth.map(({ month, label, transactions: monthTxs, total }) => {
+              {groupedByMonth.map(({ month, label, transactions: monthTxs, total, income }) => {
                 const isExpanded = expandedMonth === month;
                 return (
                   <Card key={month} className="animate-fade-in">
@@ -231,10 +242,13 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                       >
                         <div className="text-left">
                           <p className="font-semibold text-base capitalize">{label}</p>
-                          <p className="text-xs text-muted-foreground">{monthTxs.length} {monthTxs.length === 1 ? "despesa" : "despesas"}</p>
+                          <p className="text-xs text-muted-foreground">{monthTxs.length} {monthTxs.length === 1 ? "transação" : "transações"}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-display font-bold text-destructive text-lg">-{fmt(total)}</span>
+                          <div className="text-right leading-tight">
+                            {income > 0 && <span className="block text-xs font-semibold text-success">+{fmt(income)}</span>}
+                            <span className="font-display font-bold text-destructive text-lg">-{fmt(total)}</span>
+                          </div>
                           {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
                         </div>
                       </button>
@@ -245,7 +259,9 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                               <div className="min-w-0 flex-1">
                                 <p className="text-sm font-medium truncate">{tx.description}</p>
                                 <div className="flex items-center gap-2 mt-0.5">
-                                  {editingId === tx.id ? (
+                                  {tx.type === "income" ? (
+                                    <span className="text-xs text-muted-foreground">{tx.category}</span>
+                                  ) : editingId === tx.id ? (
                                     <div className="flex items-center gap-1">
                                       <Select
                                         value={editCategory}
@@ -324,12 +340,14 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-sm font-semibold text-destructive">-{fmt(tx.amount)}</span>
+                                <span className={`text-sm font-semibold ${tx.type === "income" ? "text-success" : "text-destructive"}`}>
+                                  {tx.type === "income" ? "+" : "-"}{fmt(tx.amount)}
+                                </span>
                                 <ConfirmDeleteButton
                                   onConfirm={() => onRemove(tx.id)}
                                   className="h-7 w-7"
                                   iconClassName="h-3.5 w-3.5 text-destructive"
-                                  description={`Eliminar a despesa "${tx.description}"?`}
+                                  description={`Eliminar a transação "${tx.description}"?`}
                                 />
                               </div>
                             </div>
