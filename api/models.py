@@ -8,26 +8,6 @@ def gen_uuid():
     return str(uuid.uuid4())
 
 
-class Subscription(db.Model):
-    __tablename__ = "subscriptions"
-    id = db.Column(db.String(36), primary_key=True, default=gen_uuid)
-    name = db.Column(db.String(255), nullable=False)
-    amount = db.Column(db.Float, nullable=False)
-    frequency = db.Column(db.String(20), nullable=False)  # monthly | yearly
-    category = db.Column(db.String(100), nullable=False)
-    next_payment = db.Column(db.String(20), nullable=False)
-    active = db.Column(db.Boolean, default=True)
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "name": self.name,
-            "amount": self.amount,
-            "frequency": self.frequency,
-            "category": self.category,
-            "nextPayment": self.next_payment,
-            "active": self.active,
-        }
 
 
 class Credit(db.Model):
