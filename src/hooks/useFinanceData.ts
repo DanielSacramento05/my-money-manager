@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import type { Subscription, Credit, SavingsAccount, Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
+import type { Credit, SavingsAccount, Transaction, Bill, Salary, ExtraIncome } from "@/types/finance";
 import { api } from "@/lib/api";
 
 export function useFinanceData() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [credits, setCredits] = useState<Credit[]>([]);
   const [savings, setSavings] = useState<SavingsAccount[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -14,7 +13,6 @@ export function useFinanceData() {
 
   useEffect(() => {
     Promise.all([
-      api.subscriptions.list(),
       api.credits.list(),
       api.savings.list(),
       api.transactions.list(),
@@ -22,8 +20,7 @@ export function useFinanceData() {
       api.income.salaries.list(),
       api.income.extras.list(),
     ])
-      .then(([subs, creds, savs, txs, bls, sals, exts]) => {
-        setSubscriptions(subs);
+      .then(([creds, savs, txs, bls, sals, exts]) => {
         setCredits(creds);
         setSavings(savs);
         setTransactions(txs);
@@ -33,20 +30,6 @@ export function useFinanceData() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
-
-  // Subscriptions
-  const addSubscription = useCallback(async (sub: Omit<Subscription, "id">) => {
-    const created = await api.subscriptions.create(sub);
-    setSubscriptions((prev) => [...prev, created]);
-  }, []);
-  const removeSubscription = useCallback(async (id: string) => {
-    await api.subscriptions.remove(id);
-    setSubscriptions((prev) => prev.filter((s) => s.id !== id));
-  }, []);
-  const toggleSubscription = useCallback(async (id: string) => {
-    const updated = await api.subscriptions.toggle(id);
-    setSubscriptions((prev) => prev.map((s) => (s.id === id ? updated : s)));
   }, []);
 
   // Credits
@@ -154,21 +137,17 @@ export function useFinanceData() {
   const totalExpenses = transactions
     .filter((t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos")
     .reduce((sum, t) => sum + t.amount, 0);
-  const monthlySubscriptionsCost = subscriptions
-    .filter((s) => s.active)
-    .reduce((sum, s) => sum + (s.frequency === "yearly" ? s.amount / 12 : s.amount), 0);
   const totalCreditsMonthly = credits.reduce((sum, c) => sum + c.monthlyPayment, 0);
   const totalSavings = savings.reduce((sum, s) => sum + s.balance, 0);
 
   return {
     loading,
-    subscriptions, addSubscription, removeSubscription, toggleSubscription,
     credits, addCredit, removeCredit, addCreditPayment, removeCreditPayment,
     savings, addSavings, removeSavings, updateSavingsBalance,
     transactions, addTransaction, addTransactionsBulk, updateTransaction, removeTransaction,
     bills, addBill, removeBill, addBillPayment, removeBillPayment, topupBill, removeTopup, updateBillBalance,
     salaries, addSalary, removeSalary,
     extras, addExtra, removeExtra,
-    totalIncome, totalExpenses, monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
+    totalIncome, totalExpenses, totalCreditsMonthly, totalSavings,
   };
 }

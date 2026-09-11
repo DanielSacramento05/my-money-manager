@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   TrendingUp, TrendingDown, Wallet, PiggyBank, Activity, Target,
-  Receipt, RotateCcw, CreditCard, ShoppingBag,
+  Receipt, CreditCard, ShoppingBag,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -18,7 +18,6 @@ interface DashboardProps {
   salaries: Salary[];
   extras: ExtraIncome[];
   bills: Bill[];
-  monthlySubscriptionsCost: number;
   totalCreditsMonthly: number;
   totalSavings: number;
 }
@@ -97,7 +96,7 @@ const FIXED_COLORS = {
 
 export default function Dashboard({
   transactions, salaries, extras, bills,
-  monthlySubscriptionsCost, totalCreditsMonthly, totalSavings,
+  totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
   const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
   const [evolutionMode, setEvolutionMode] = useState<"bars" | "lines">("bars");
@@ -168,12 +167,11 @@ export default function Dashboard({
   const fixedBreakdown = useMemo(() => {
     const items = [
       { key: "bills", label: "Contas Fixas", value: billsMonthly, color: FIXED_COLORS.bills },
-      { key: "subscriptions", label: "Subscrições", value: monthlySubscriptionsCost, color: FIXED_COLORS.subscriptions },
       { key: "credits", label: "Créditos", value: totalCreditsMonthly, color: FIXED_COLORS.credits },
       { key: "variable", label: "Despesas Variáveis", value: variableMonthly, color: FIXED_COLORS.variable },
     ].filter((i) => i.value > 0);
     return items;
-  }, [billsMonthly, monthlySubscriptionsCost, totalCreditsMonthly, variableMonthly]);
+  }, [billsMonthly, totalCreditsMonthly, variableMonthly]);
 
   const fixedTotal = fixedBreakdown.reduce((s, i) => s + i.value, 0);
 
@@ -524,7 +522,6 @@ export default function Dashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                   {fixedBreakdown.map((item) => {
                     const Icon = item.key === "bills" ? Receipt
-                      : item.key === "subscriptions" ? RotateCcw
                       : item.key === "credits" ? CreditCard
                       : ShoppingBag;
                     return (

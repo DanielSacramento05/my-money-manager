@@ -1,13 +1,3 @@
-export interface Subscription {
-  id: string;
-  name: string;
-  amount: number;
-  frequency: "monthly" | "yearly";
-  category: string;
-  nextPayment: string;
-  active: boolean;
-}
-
 export interface Credit {
   id: string;
   name: string;
@@ -102,7 +92,7 @@ export interface ExtraIncome {
   date: string;
 }
 
-export type TabType = "dashboard" | "subscriptions" | "bills" | "credits" | "savings" | "transactions" | "income" | "categories";
+export type TabType = "dashboard" | "bills" | "credits" | "savings" | "transactions" | "income" | "categories";
 
 export const EXPENSE_CATEGORIES = [
   "Casa",
