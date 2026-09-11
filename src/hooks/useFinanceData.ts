@@ -137,9 +137,6 @@ export function useFinanceData() {
   const totalExpenses = transactions
     .filter((t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos")
     .reduce((sum, t) => sum + t.amount, 0);
-  const monthlySubscriptionsCost = subscriptions
-    .filter((s) => s.active)
-    .reduce((sum, s) => sum + (s.frequency === "yearly" ? s.amount / 12 : s.amount), 0);
   const totalCreditsMonthly = credits.reduce((sum, c) => sum + c.monthlyPayment, 0);
   const totalSavings = savings.reduce((sum, s) => sum + s.balance, 0);
 
