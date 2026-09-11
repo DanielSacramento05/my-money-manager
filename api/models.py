@@ -117,6 +117,7 @@ class Bill(db.Model):
     balance = db.Column(db.Float, nullable=True, default=0)  # current prepaid balance for weekly bills
     annual_amount = db.Column(db.Float, nullable=True)  # for yearly bills
     payment_month = db.Column(db.Integer, nullable=True)  # 1-12, for yearly bills
+    archived = db.Column(db.Boolean, nullable=False, default=False)  # soft delete: mantém histórico
     payments = db.relationship("BillPayment", backref="bill", cascade="all, delete-orphan", lazy=True)
     topups = db.relationship("BillTopup", backref="bill", cascade="all, delete-orphan", lazy=True)
 

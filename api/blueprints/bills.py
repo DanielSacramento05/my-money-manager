@@ -7,8 +7,9 @@ bp = Blueprint("bills", __name__, url_prefix="/api/bills")
 
 @bp.route("", methods=["GET"])
 def list_all():
-    items = Bill.query.all()
-    return jsonify([i.to_dict() for i in items])
+    include_archived = request.args.get("includeArchived") in ("1", "true", "yes")
+    query = Bill.query if include_archived else Bill.query.filter(Bill.archived.is_(False))
+    return jsonify([i.to_dict() for i in query.all()])
 
 
 @bp.route("", methods=["POST"])
@@ -31,8 +32,9 @@ def create():
 
 @bp.route("/<item_id>", methods=["DELETE"])
 def delete(item_id):
+    # Soft delete: a conta deixa de aparecer, mas pagamentos/histórico ficam guardados
     item = Bill.query.get_or_404(item_id)
-    db.session.delete(item)
+    item.archived = True
     db.session.commit()
     return "", 204
 
