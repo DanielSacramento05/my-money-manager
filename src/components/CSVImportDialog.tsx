@@ -191,10 +191,20 @@ export default function CSVImportDialog({
     return Boolean(bill?.payments?.some((p) => p.month === r.date.slice(0, 7)));
   };
 
-  const creditPaymentExists = (r: Pick<ParsedRow, "date" | "amount" | "creditId">) => {
+  const creditPaymentKey = (r: Pick<ParsedRow, "date" | "amount" | "creditId">) =>
+    `${r.creditId}|${r.date}|${r.amount.toFixed(2)}`;
+
+  // Quantos pagamentos iguais (mesma data e valor) já existem neste crédito
+  const creditPaymentCount = (r: Pick<ParsedRow, "date" | "amount" | "creditId">) => {
     const credit = credits.find((c) => c.id === r.creditId);
-    return Boolean(credit?.payments?.some((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01));
+    return (credit?.payments || []).filter((p) => p.date === r.date && Math.abs(p.amount - r.amount) < 0.01).length;
   };
+
+  // used: pagamentos já registados nesta importação, para permitir 2+ prestações no mesmo mês
+  const creditPaymentExists = (
+    r: Pick<ParsedRow, "date" | "amount" | "creditId">,
+    used?: Map<string, number>,
+  ) => creditPaymentCount(r) > (used?.get(creditPaymentKey(r)) ?? 0);
 
   const isDuplicate = (r: Omit<ParsedRow, "selected" | "duplicate">, seen: Set<string>) => {
     const key = duplicateKey(r);
