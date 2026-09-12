@@ -123,7 +123,7 @@ export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, o
                     </div>
                     <Progress value={pct} className="h-2" />
                   </div>
-                  <p className="text-sm text-muted-foreground">Restam: {fmt(c.remainingAmount)}</p>
+                  <p className="text-sm text-muted-foreground">Restam: {fmt(remaining)}</p>
 
                   <Collapsible open={isOpen} onOpenChange={(v) => setOpenHistory((h) => ({ ...h, [c.id]: v }))}>
                     <CollapsibleTrigger asChild>
