@@ -37,8 +37,10 @@ def delete(item_id):
 
 def _recalc_remaining(credit):
     """Recalcula o valor em falta a partir da soma de todos os pagamentos."""
-    paid = sum(p.amount for p in credit.payments)
+    rows = db.session.query(CreditPayment.amount).filter(CreditPayment.credit_id == credit.id).all()
+    paid = sum(r[0] for r in rows)
     credit.remaining_amount = max(0, credit.total_amount - paid)
+    db.session.expire(credit, ["payments"])
 
 
 @bp.route("/<credit_id>/payments", methods=["POST"])
