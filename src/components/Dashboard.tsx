@@ -9,7 +9,7 @@ import {
   Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
   PieChart, Pie, Cell, AreaChart, Area,
 } from "recharts";
-import type { Transaction, Salary, ExtraIncome, Bill } from "@/types/finance";
+import type { Transaction, Salary, ExtraIncome, Bill, Credit } from "@/types/finance";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 import { useBillsChartData, BillsHeatmap } from "./BillsCharts";
 
@@ -18,6 +18,7 @@ interface DashboardProps {
   salaries: Salary[];
   extras: ExtraIncome[];
   bills: Bill[];
+  credits?: Credit[];
   totalCreditsMonthly: number;
   totalSavings: number;
 }
