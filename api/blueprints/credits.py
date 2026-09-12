@@ -7,6 +7,16 @@ bp = Blueprint("credits", __name__, url_prefix="/api/credits")
 @bp.route("", methods=["GET"])
 def list_all():
     items = Credit.query.all()
+    # Auto-corrige valores em falta dessincronizados (ex: 2 prestações no mesmo mês)
+    changed = False
+    for c in items:
+        if c.payments:
+            expected = max(0, c.total_amount - sum(p.amount for p in c.payments))
+            if abs((c.remaining_amount or 0) - expected) > 0.009:
+                c.remaining_amount = expected
+                changed = True
+    if changed:
+        db.session.commit()
     return jsonify([i.to_dict() for i in items])
 
 
