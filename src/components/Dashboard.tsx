@@ -96,7 +96,7 @@ const FIXED_COLORS = {
 };
 
 export default function Dashboard({
-  transactions, salaries, extras, bills,
+  transactions, salaries, extras, bills, credits = [],
   totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
   const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
@@ -104,9 +104,26 @@ export default function Dashboard({
 
   const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
   const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
-  const filteredExpenses = transactions.filter(
+  // Despesas variáveis (sem contas fixas nem créditos)
+  const variableExpenses = transactions.filter(
     (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && inRangeStrict(t.date)
   );
+  // Prestações de crédito pagas: fonte única de verdade (evita duplicar com as transações)
+  const creditExpenses: Transaction[] = useMemo(
+    () =>
+      credits.flatMap((c) =>
+        (c.payments || []).map((p) => ({
+          id: p.id,
+          description: p.note || c.name,
+          amount: p.amount,
+          type: "expense" as const,
+          category: "Créditos",
+          date: p.date,
+        })),
+      ),
+    [credits],
+  );
+  const filteredExpenses = [...variableExpenses, ...creditExpenses.filter((p) => inRangeStrict(p.date))];
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
