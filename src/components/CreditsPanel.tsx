@@ -91,9 +91,12 @@ export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, o
       ) : (
         <div className="grid gap-4">
           {credits.map((c) => {
-            const paid = c.totalAmount - c.remainingAmount;
-            const pct = c.totalAmount > 0 ? (paid / c.totalAmount) * 100 : 0;
             const payments = c.payments || [];
+            // Somar todos os pagamentos registados (inclui vários no mesmo mês)
+            const paidFromPayments = payments.reduce((s, p) => s + p.amount, 0);
+            const paid = payments.length > 0 ? paidFromPayments : c.totalAmount - c.remainingAmount;
+            const remaining = Math.max(0, c.totalAmount - paid);
+            const pct = c.totalAmount > 0 ? (paid / c.totalAmount) * 100 : 0;
             const isOpen = openHistory[c.id] || false;
             return (
               <Card key={c.id} className="animate-fade-in">
@@ -120,7 +123,7 @@ export default function CreditsPanel({ credits, onAdd, onRemove, onAddPayment, o
                     </div>
                     <Progress value={pct} className="h-2" />
                   </div>
-                  <p className="text-sm text-muted-foreground">Restam: {fmt(c.remainingAmount)}</p>
+                  <p className="text-sm text-muted-foreground">Restam: {fmt(remaining)}</p>
 
                   <Collapsible open={isOpen} onOpenChange={(v) => setOpenHistory((h) => ({ ...h, [c.id]: v }))}>
                     <CollapsibleTrigger asChild>

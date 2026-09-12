@@ -7,6 +7,16 @@ bp = Blueprint("credits", __name__, url_prefix="/api/credits")
 @bp.route("", methods=["GET"])
 def list_all():
     items = Credit.query.all()
+    # Auto-corrige valores em falta dessincronizados (ex: 2 prestações no mesmo mês)
+    changed = False
+    for c in items:
+        if c.payments:
+            expected = max(0, c.total_amount - sum(p.amount for p in c.payments))
+            if abs((c.remaining_amount or 0) - expected) > 0.009:
+                c.remaining_amount = expected
+                changed = True
+    if changed:
+        db.session.commit()
     return jsonify([i.to_dict() for i in items])
 
 
@@ -35,6 +45,14 @@ def delete(item_id):
     return "", 204
 
 
+def _recalc_remaining(credit):
+    """Recalcula o valor em falta a partir da soma de todos os pagamentos."""
+    rows = db.session.query(CreditPayment.amount).filter(CreditPayment.credit_id == credit.id).all()
+    paid = sum(r[0] for r in rows)
+    credit.remaining_amount = max(0, credit.total_amount - paid)
+    db.session.expire(credit, ["payments"])
+
+
 @bp.route("/<credit_id>/payments", methods=["POST"])
 def add_payment(credit_id):
     credit = Credit.query.get_or_404(credit_id)
@@ -46,8 +64,9 @@ def add_payment(credit_id):
         date=data["date"],
         note=data.get("note"),
     )
-    credit.remaining_amount = max(0, credit.remaining_amount - amount)
     db.session.add(payment)
+    db.session.flush()
+    _recalc_remaining(credit)
     db.session.commit()
     return jsonify(credit.to_dict()), 201
 
@@ -56,7 +75,8 @@ def add_payment(credit_id):
 def delete_payment(credit_id, payment_id):
     credit = Credit.query.get_or_404(credit_id)
     payment = CreditPayment.query.get_or_404(payment_id)
-    credit.remaining_amount = credit.remaining_amount + payment.amount
     db.session.delete(payment)
+    db.session.flush()
+    _recalc_remaining(credit)
     db.session.commit()
     return jsonify(credit.to_dict())

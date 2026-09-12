@@ -9,7 +9,7 @@ import {
   Bar, XAxis, YAxis, CartesianGrid, Line, ComposedChart, Legend,
   PieChart, Pie, Cell, AreaChart, Area,
 } from "recharts";
-import type { Transaction, Salary, ExtraIncome, Bill } from "@/types/finance";
+import type { Transaction, Salary, ExtraIncome, Bill, Credit } from "@/types/finance";
 import { usePeriodFilter } from "@/contexts/PeriodFilterContext";
 import { useBillsChartData, BillsHeatmap } from "./BillsCharts";
 
@@ -18,6 +18,7 @@ interface DashboardProps {
   salaries: Salary[];
   extras: ExtraIncome[];
   bills: Bill[];
+  credits?: Credit[];
   totalCreditsMonthly: number;
   totalSavings: number;
 }
@@ -95,7 +96,7 @@ const FIXED_COLORS = {
 };
 
 export default function Dashboard({
-  transactions, salaries, extras, bills,
+  transactions, salaries, extras, bills, credits = [],
   totalCreditsMonthly, totalSavings,
 }: DashboardProps) {
   const { inRangeStrict, monthsBack, referenceDate } = usePeriodFilter();
@@ -103,9 +104,26 @@ export default function Dashboard({
 
   const filteredSalaries = salaries.filter((s) => inRangeStrict(s.date));
   const filteredExtras = extras.filter((e) => inRangeStrict(e.date));
-  const filteredExpenses = transactions.filter(
+  // Despesas variáveis (sem contas fixas nem créditos)
+  const variableExpenses = transactions.filter(
     (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && inRangeStrict(t.date)
   );
+  // Prestações de crédito pagas: fonte única de verdade (evita duplicar com as transações)
+  const creditExpenses: Transaction[] = useMemo(
+    () =>
+      credits.flatMap((c) =>
+        (c.payments || []).map((p) => ({
+          id: p.id,
+          description: p.note || c.name,
+          amount: p.amount,
+          type: "expense" as const,
+          category: "Créditos",
+          date: p.date,
+        })),
+      ),
+    [credits],
+  );
+  const filteredExpenses = [...variableExpenses, ...creditExpenses.filter((p) => inRangeStrict(p.date))];
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
@@ -160,8 +178,9 @@ export default function Dashboard({
 
   // Fixed cost breakdown (monthly)
   const billsMonthly = bills.reduce((s, b) => s + getBillMonthlyEquivalent(b), 0);
-  const variableMonthly = filteredExpenses.length > 0 && monthsBack > 0
-    ? totalExpenses / monthsBack
+  const totalVariable = variableExpenses.reduce((s, x) => s + x.amount, 0);
+  const variableMonthly = variableExpenses.length > 0 && monthsBack > 0
+    ? totalVariable / monthsBack
     : 0;
 
   const fixedBreakdown = useMemo(() => {
@@ -198,9 +217,12 @@ export default function Dashboard({
     ...salaries.filter((s) => s.date.startsWith(currentMonthKey)),
     ...extras.filter((e) => e.date.startsWith(currentMonthKey)),
   ].reduce((s, x) => s + x.amount, 0);
-  const currentExpensesList = transactions.filter(
-    (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
-  );
+  const currentExpensesList = [
+    ...transactions.filter(
+      (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
+    ),
+    ...creditExpenses.filter((p) => p.date.startsWith(currentMonthKey)),
+  ];
   const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
   const currentBalance = currentIncome - currentExpenses;
   const projectedExpenses = monthProgress > 0 ? currentExpenses / monthProgress : 0;
