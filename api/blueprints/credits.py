@@ -35,6 +35,12 @@ def delete(item_id):
     return "", 204
 
 
+def _recalc_remaining(credit):
+    """Recalcula o valor em falta a partir da soma de todos os pagamentos."""
+    paid = sum(p.amount for p in credit.payments)
+    credit.remaining_amount = max(0, credit.total_amount - paid)
+
+
 @bp.route("/<credit_id>/payments", methods=["POST"])
 def add_payment(credit_id):
     credit = Credit.query.get_or_404(credit_id)
@@ -46,8 +52,9 @@ def add_payment(credit_id):
         date=data["date"],
         note=data.get("note"),
     )
-    credit.remaining_amount = max(0, credit.remaining_amount - amount)
     db.session.add(payment)
+    db.session.flush()
+    _recalc_remaining(credit)
     db.session.commit()
     return jsonify(credit.to_dict()), 201
 
@@ -56,7 +63,8 @@ def add_payment(credit_id):
 def delete_payment(credit_id, payment_id):
     credit = Credit.query.get_or_404(credit_id)
     payment = CreditPayment.query.get_or_404(payment_id)
-    credit.remaining_amount = credit.remaining_amount + payment.amount
     db.session.delete(payment)
+    db.session.flush()
+    _recalc_remaining(credit)
     db.session.commit()
     return jsonify(credit.to_dict())
