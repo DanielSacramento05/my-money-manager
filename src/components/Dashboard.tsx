@@ -178,8 +178,9 @@ export default function Dashboard({
 
   // Fixed cost breakdown (monthly)
   const billsMonthly = bills.reduce((s, b) => s + getBillMonthlyEquivalent(b), 0);
-  const variableMonthly = filteredExpenses.length > 0 && monthsBack > 0
-    ? totalExpenses / monthsBack
+  const totalVariable = variableExpenses.reduce((s, x) => s + x.amount, 0);
+  const variableMonthly = variableExpenses.length > 0 && monthsBack > 0
+    ? totalVariable / monthsBack
     : 0;
 
   const fixedBreakdown = useMemo(() => {
