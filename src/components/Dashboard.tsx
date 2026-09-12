@@ -217,9 +217,12 @@ export default function Dashboard({
     ...salaries.filter((s) => s.date.startsWith(currentMonthKey)),
     ...extras.filter((e) => e.date.startsWith(currentMonthKey)),
   ].reduce((s, x) => s + x.amount, 0);
-  const currentExpensesList = transactions.filter(
-    (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
-  );
+  const currentExpensesList = [
+    ...transactions.filter(
+      (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
+    ),
+    ...creditExpenses.filter((p) => p.date.startsWith(currentMonthKey)),
+  ];
   const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
   const currentBalance = currentIncome - currentExpenses;
   const projectedExpenses = monthProgress > 0 ? currentExpenses / monthProgress : 0;
