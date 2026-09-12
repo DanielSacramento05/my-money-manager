@@ -436,9 +436,12 @@ export default function CSVImportDialog({
         if (!onAddBillPayment || !r.billId || billPaymentExists(r)) continue;
         await onAddBillPayment(r.billId, { month: r.date.slice(0, 7), amount: r.amount, paid: true });
       }
+      const usedCreditPayments = new Map<string, number>();
       for (const r of selected.filter((r) => r.dest === "credit")) {
-        if (!onAddCreditPayment || !r.creditId || creditPaymentExists(r)) continue;
+        if (!onAddCreditPayment || !r.creditId || creditPaymentExists(r, usedCreditPayments)) continue;
         await onAddCreditPayment(r.creditId, { amount: r.amount, date: r.date, note: r.description });
+        const key = creditPaymentKey(r);
+        usedCreditPayments.set(key, (usedCreditPayments.get(key) ?? 0) + 1);
       }
       for (const r of selected.filter((r) => r.dest === "salary")) {
         if (!onAddSalary) continue;
