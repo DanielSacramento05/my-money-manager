@@ -123,7 +123,26 @@ export default function Dashboard({
       ),
     [credits],
   );
-  const filteredExpenses = [...variableExpenses, ...creditExpenses.filter((p) => inRangeStrict(p.date))];
+  // Pagamentos de contas fixas: fonte única de verdade (as transações "Contas Fixas" são excluídas)
+  const billExpenses: Transaction[] = useMemo(
+    () =>
+      bills.flatMap((b) =>
+        (b.payments || []).map((p) => ({
+          id: `bill-${p.id}`,
+          description: b.name,
+          amount: p.amount,
+          type: "expense" as const,
+          category: "Contas Fixas",
+          date: p.date,
+        })),
+      ),
+    [bills],
+  );
+  const filteredExpenses = [
+    ...variableExpenses,
+    ...creditExpenses.filter((p) => inRangeStrict(p.date)),
+    ...billExpenses.filter((p) => inRangeStrict(p.date)),
+  ];
 
   const totalSalaries = filteredSalaries.reduce((s, x) => s + x.amount, 0);
   const totalExtras = filteredExtras.reduce((s, x) => s + x.amount, 0);
