@@ -131,8 +131,9 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
     () => transactions.filter((tx) => inRange(tx.date)),
     [transactions, inRange]
   );
+  // Todas as saídas do extrato (inclui Contas Fixas e Créditos)
   const variableExpenses = useMemo(
-    () => entries.filter((tx) => tx.type === "expense" && tx.category !== "Contas Fixas" && tx.category !== "Créditos"),
+    () => entries.filter((tx) => tx.type === "expense"),
     [entries]
   );
   const totalEntradas = useMemo(
@@ -154,7 +155,7 @@ export default function TransactionsPanel({ transactions, onAdd, onAddBulk, onUp
         label: getMonthLabel(month),
         transactions: txs.sort((a, b) => b.date.localeCompare(a.date)),
         total: txs
-          .filter((t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos")
+          .filter((t) => t.type === "expense")
           .reduce((s, t) => s + t.amount, 0),
         income: txs.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0),
       }))
