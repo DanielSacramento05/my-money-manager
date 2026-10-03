@@ -133,7 +133,7 @@ export default function Dashboard({
           amount: p.amount,
           type: "expense" as const,
           category: "Contas Fixas",
-          date: p.date,
+          date: `${(p as { month?: string }).month || ""}-01`,
         })),
       ),
     [bills],
@@ -240,7 +240,8 @@ export default function Dashboard({
     ...transactions.filter(
       (t) => t.type === "expense" && t.category !== "Contas Fixas" && t.category !== "Créditos" && t.date.startsWith(currentMonthKey)
     ),
-    ...creditExpenses.filter((p) => p.date.startsWith(currentMonthKey)),
+    ...creditExpenses.filter((p) => p.date?.startsWith(currentMonthKey)),
+    ...billExpenses.filter((p) => p.date?.startsWith(currentMonthKey)),
   ];
   const currentExpenses = currentExpensesList.reduce((s, x) => s + x.amount, 0);
   const currentBalance = currentIncome - currentExpenses;
