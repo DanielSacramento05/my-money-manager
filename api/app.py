@@ -1,7 +1,8 @@
-from flask import Flask
+from flask import Flask, jsonify
 from flask_cors import CORS
 from config import Config
 from models import db
+from version import APP_VERSION
 
 from blueprints import credits, savings, transactions, bills, income, category_rules, categories
 
@@ -12,6 +13,10 @@ def create_app():
 
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     db.init_app(app)
+
+    @app.get("/api/version")
+    def version():
+        return jsonify({"version": APP_VERSION})
 
     
     app.register_blueprint(credits.bp)

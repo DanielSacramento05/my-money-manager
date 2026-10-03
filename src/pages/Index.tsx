@@ -9,6 +9,7 @@ import BillsPanel from "@/components/BillsPanel";
 import IncomePanel from "@/components/IncomePanel";
 import CategoriesPanel from "@/components/CategoriesPanel";
 import PeriodFilter from "@/components/PeriodFilter";
+import AppVersions from "@/components/AppVersions";
 import { PeriodFilterProvider } from "@/contexts/PeriodFilterContext";
 import { LayoutDashboard, CreditCard, PiggyBank, ArrowLeftRight, Receipt, Wallet, Tag, ChevronRight } from "lucide-react";
 
@@ -43,6 +44,7 @@ export default function Index() {
   return (
     <PeriodFilterProvider>
       <div className="min-h-screen flex flex-col md:flex-row">
+        <AppVersions />
         <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r bg-card shrink-0 sticky top-0 z-40 md:h-screen md:overflow-y-auto">
           <div className="p-4 md:p-5">
             <h2 className="text-lg md:text-xl font-display font-bold text-primary">💰 FinançasPT</h2>
