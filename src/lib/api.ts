@@ -15,6 +15,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  version: () => request<{ version: string }>("/version"),
   credits: {
     list: () => request<any[]>("/credits"),
     create: (data: any) => request<any>("/credits", { method: "POST", body: JSON.stringify(data) }),
